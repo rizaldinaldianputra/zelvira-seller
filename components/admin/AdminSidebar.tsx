@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import {
@@ -51,353 +51,50 @@ import { authService } from "@/services/auth.service";
 
 export const NAV_GROUPS = [
   {
-    title: "Overview",
+    title: "Seller Home",
     items: [
-      {
-        name: "Dashboard",
-        href: "/admin",
-        icon: LayoutDashboard,
-        menuKey: "dashboard",
-      },
-      {
-        name: "Merchants (Approval)",
-        href: "/admin/merchants",
-        icon: Store,
-        menuKey: "merchants",
-        roleRequired: "ADMIN",
-      },
-      {
-        name: "Merchant Finance",
-        href: "/admin/merchant-finance",
-        icon: Receipt,
-        menuKey: "merchant_finance",
-      },
-      {
-        name: "Merchant Team",
-        href: "/admin/merchant-team",
-        icon: Users,
-        menuKey: "merchant_team",
-      },
-    ],
-  },
-
-  {
-    title: "Approve Tasks",
-    items: [
-      {
-        name: "Order Tasks",
-        href: "/admin/orders/tasks",
-        icon: ClipboardCheck,
-        menuKey: "order_tasks",
-      },
-      {
-        name: "Purchase Tasks",
-        href: "/admin/purchases/tasks",
-        icon: FileCheck,
-        menuKey: "purchase_tasks",
-      },
-      {
-        name: "Good Received Tasks",
-        href: "/admin/receipts/tasks",
-        icon: PackageCheck,
-        menuKey: "receipt_tasks",
-      },
-    ],
-  },
-
-  {
-    title: "Sales & Products",
-    items: [
-      {
-        name: "All Orders",
-        href: "/admin/orders",
-        icon: ShoppingCart,
-        menuKey: "orders",
-      },
-      {
-        name: "All Products",
-        href: "/admin/products",
-        icon: Package,
-        menuKey: "products",
-      },
-      {
-        name: "Digital Products",
-        href: "/admin/products/digital",
-        icon: Zap,
-        menuKey: "digital_products",
-      },
-      {
-        name: "Categories",
-        href: "/admin/categories",
-        icon: Tag,
-        menuKey: "categories",
-      },
-      {
-        name: "Brands",
-        href: "/admin/brands",
-        icon: Award,
-        menuKey: "brands",
-      },
-      {
-        name: "Inventory & Stock",
-        href: "/admin/stock",
-        icon: Boxes,
-        menuKey: "stock",
-      },
-      {
-        name: "Product Reviews",
-        href: "/admin/reviews",
-        icon: Star,
-        menuKey: "reviews",
-      },
-    ],
-  },
-
-  {
-    title: "Manajemen Harga & HPP",
-    items: [
-      {
-        name: "Master Biaya",
-        href: "/admin/pricing/costs",
-        icon: Receipt,
-        menuKey: "pricing_costs",
-      },
-      {
-        name: "Kalkulasi Harga",
-        href: "/admin/pricing/calculator",
-        icon: Calculator,
-        menuKey: "pricing_calculator",
-      },
-      {
-        name: "Analisis Keuntungan",
-        href: "/admin/pricing/analytics",
-        icon: TrendingUp,
-        menuKey: "pricing_analytics",
-      },
-      {
-        name: "Pengaturan Harga",
-        href: "/admin/pricing/settings",
-        icon: Sliders,
-        menuKey: "pricing_settings",
-      },
-    ],
-  },
-
-  {
-    title: "Ecommerce & Toko Online",
-    items: [
-      {
-        name: "TikTok Shop",
-        href: "/admin/integrations/tiktok",
-        icon: Store,
-        menuKey: "tiktok_shop",
-      },
-      {
-        name: "Shopee Integration",
-        href: "/admin/integrations/shopee",
-        icon: ShoppingBag,
-        menuKey: "shopee",
-      },
-      {
-        name: "Digiflazz PPOB",
-        href: "/admin/integrations/digiflazz",
-        icon: Smartphone,
-        menuKey: "digiflazz",
-      },
-    ],
-  },
-
-  {
-    title: "Procurement & Supply",
-    items: [
-      {
-        name: "Suppliers",
-        href: "/admin/suppliers",
-        icon: Store,
-        menuKey: "suppliers",
-      },
-      {
-        name: "Purchase Orders",
-        href: "/admin/purchases",
-        icon: ShoppingBag,
-        menuKey: "purchases",
-      },
-      {
-        name: "Goods Receipts",
-        href: "/admin/receipts",
-        icon: PackageCheck,
-        menuKey: "receipts",
-      },
-    ],
-  },
-
-  {
-    title: "Pusat Chat & CS",
-    items: [
-      {
-        name: "Customer Chat",
-        href: "/admin/support",
-        icon: MessageCircle,
-        menuKey: "support",
-      },
-      {
-        name: "TikTok Chat",
-        href: "/admin/chat/tiktok",
-        icon: Store,
-        menuKey: "tiktok_chat",
-      },
-      {
-        name: "Shopee Chat",
-        href: "/admin/chat/shopee",
-        icon: ShoppingBag,
-        menuKey: "shopee_chat",
-      },
-    ],
-  },
-
-  {
-    title: "Users & Customers",
-    items: [
-      {
-        name: "All Users",
-        href: "/admin/users",
-        icon: Users,
-        menuKey: "users",
-        roleRequired: "ROLE_ADMIN",
-      },
-      {
-        name: "Role & Access",
-        href: "/admin/roles",
-        icon: ShieldCheck,
-        menuKey: "roles",
-        roleRequired: "ROLE_ADMIN",
-      },
-      {
-        name: "Customers Only",
-        href: "/admin/customers",
-        icon: Users,
-        menuKey: "customers",
-      },
-    ],
-  },
-
-  {
-    title: "Content Management",
-    items: [
-      {
-        name: "Post & Schedule",
-        href: "/admin/social/posts",
-        icon: PlusSquare,
-        menuKey: "social_post",
-      },
-      {
-        name: "Buat Status / Story",
-        href: "/admin/social/status",
-        icon: Zap,
-        menuKey: "social_status",
-      },
-      {
-        name: "Komentar",
-        href: "/admin/social/comments",
-        icon: MessageCircle,
-        menuKey: "social_comments",
-      },
-      {
-        name: "Feed & Status",
-        href: "/admin/social/feed",
-        icon: BarChart3,
-        menuKey: "social_feed",
-      },
-      {
-        name: "Website Content",
-        href: "/admin/content/web",
-        icon: Monitor,
-        menuKey: "content_web",
-      },
-      {
-        name: "Mobile App Content",
-        href: "/admin/content/mobile",
-        icon: Smartphone,
-        menuKey: "content_mobile",
-      },
-      {
-        name: "SEO Settings",
-        href: "/admin/content/seo",
-        icon: Search,
-        menuKey: "seo",
-      },
-    ],
-  },
-
-  {
-    title: "Marketing & Promo",
-    items: [
-      {
-        name: "Vouchers & Discounts",
-        href: "/admin/vouchers",
-        icon: Gift,
-        menuKey: "vouchers",
-      },
-      {
-        name: "News & Articles",
-        href: "/admin/news",
-        icon: BookOpen,
-        menuKey: "news",
-      },
-      {
-        name: "FAQ Management",
-        href: "/admin/support/faq",
-        icon: CircleHelp,
-        menuKey: "faq",
-      },
-      {
-        name: "Help Center",
-        href: "/admin/support/help",
-        icon: BookOpen,
-        menuKey: "help",
-      },
-      {
-        name: "Privacy Policy",
-        href: "/admin/support/privacy",
-        icon: ShieldCheck,
-        menuKey: "privacy",
-      },
-    ],
-  },
-
-  {
-    title: "Artificial Intelligence (AI)",
-    items: [
-      {
-        name: "AI Training",
-        href: "/admin/ai-training",
-        icon: MessageCircle,
-        menuKey: "ai_training",
-        roleRequired: "ADMIN",
-      },
+      { name: "Dashboard Toko", href: "/admin/merchant-portal", icon: Store, menuKey: "merchant_portal" },
+      { name: "Notifikasi", href: "/admin/notifications", icon: Bell, menuKey: "notifications" },
     ],
   },
   {
-    title: "Analytics & Settings",
+    title: "Pesanan",
     items: [
-      {
-        name: "Integration",
-        href: "/admin/settings",
-        icon: Sliders,
-        menuKey: "settings",
-      },
-      {
-        name: "Organization Config",
-        href: "/admin/settings/organization",
-        icon: Building2,
-        menuKey: "organization",
-      },
-      {
-        name: "Version Apps",
-        href: "/admin/settings/mobile",
-        icon: Smartphone,
-        menuKey: "mobile_settings",
-      },
+      { name: "Order Tasks", href: "/admin/orders/tasks", icon: ClipboardCheck, menuKey: "order_tasks" },
+      { name: "Semua Pesanan", href: "/admin/orders", icon: ShoppingCart, menuKey: "orders" },
+    ],
+  },
+  {
+    title: "Produk & Stok",
+    items: [
+      { name: "Produk Saya", href: "/admin/products", icon: Package, menuKey: "products" },
+      { name: "Purchase Orders", href: "/admin/purchases", icon: FileCheck, menuKey: "purchase_orders" },
+      { name: "Goods Receipts", href: "/admin/receipts", icon: PackageCheck, menuKey: "goods_receipts" },
+      { name: "Mutasi Stok", href: "/admin/stock", icon: Boxes, menuKey: "stock_transactions" },
+      { name: "Suppliers", href: "/admin/suppliers", icon: Building2, menuKey: "suppliers" },
+    ],
+  },
+  {
+    title: "Promosi & Konten",
+    items: [
+      { name: "Voucher Toko", href: "/admin/vouchers", icon: Tag, menuKey: "vouchers" },
+      { name: "Flash Sale Toko", href: "/admin/flash-sales", icon: Zap, menuKey: "flash_sales" },
+      { name: "Social Media", href: "/admin/social", icon: Share2, menuKey: "social" },
+    ],
+  },
+  {
+    title: "Pelanggan",
+    items: [
+      { name: "Chat Pelanggan", href: "/admin/chat", icon: MessageCircle, menuKey: "chat" },
+      { name: "Ulasan Produk", href: "/admin/reviews", icon: Star, menuKey: "reviews" },
+      { name: "Komplain & Retur", href: "/admin/support", icon: CircleHelp, menuKey: "support" },
+    ],
+  },
+  {
+    title: "Keuangan & Tim",
+    items: [
+      { name: "Saldo & Withdraw", href: "/admin/merchant-finance", icon: Receipt, menuKey: "merchant_finance" },
+      { name: "Tim & Akses Staff", href: "/admin/merchant-team", icon: Users, menuKey: "merchant_team" },
     ],
   },
 ];
