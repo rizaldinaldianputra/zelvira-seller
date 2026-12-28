@@ -1,169 +1,144 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { authService } from "@/services/auth.service";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ArrowRight, Loader2, AlertCircle, ShoppingBag, Wallet, TrendingUp } from "lucide-react";
+import { motion } from "framer-motion";
+import { Store, Package, Wallet, Users } from "lucide-react";
+import { LoginForm } from "@/components/auth/LoginForm";
 
 export default function SellerLoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (loading) return;
-    setError("");
-    setLoading(true);
-    try {
-      await authService.login({ email, password });
-      router.push("/admin/merchant-portal");
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Email atau password salah.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
-    <main className="min-h-dvh bg-white text-slate-900 grid lg:grid-cols-[460px_minmax(0,1fr)]">
-      {/* Left Panel: Branding */}
-      <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-pink-700 via-pink-600 to-rose-500 p-12 text-white">
-        <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/20" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-white/10" />
+    <div className="min-h-screen w-full flex bg-slate-950 text-white font-outfit">
+      {/* Left Side: Zelvira Seller Center Branding */}
+      <div className="hidden lg:flex w-1/2 relative flex-col justify-between p-12 lg:p-16 overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 border-r border-white/5">
+        {/* Subtle grid pattern background */}
+        <div className="absolute inset-0 opacity-[0.03] pointer-events-none bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:24px_24px]" />
 
-        <Link href="/" className="relative inline-flex">
-          <img src="/logo.png" alt="Zelvira" className="h-12 w-auto object-contain" />
-        </Link>
+        {/* Ambient Glows */}
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-pink-500/10 blur-[120px] rounded-full pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 bg-violet-500/10 blur-[120px] rounded-full pointer-events-none" />
 
-        <div className="relative space-y-8">
+        {/* Top Header */}
+        <div className="relative z-10 flex items-center gap-4">
+          <Link href="/">
+            <img
+              src="/logo.png"
+              alt="Zelvira Logo"
+              className="h-12 w-auto max-w-[200px] object-contain drop-shadow"
+            />
+          </Link>
+          <span className="text-[10px] font-bold uppercase tracking-widest px-2.5 py-1 rounded-full bg-pink-500/20 text-pink-400 border border-pink-500/30">
+            Seller Center
+          </span>
+        </div>
+
+        {/* Center: Seller Mission & Features */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6 }}
+          className="relative z-10 space-y-8 my-auto py-8"
+        >
           <div className="space-y-3">
-            <h2 className="text-4xl font-bold leading-tight">
-              Selamat datang kembali di Zelvira Seller Center.
-            </h2>
-            <p className="text-sm text-white/80 leading-relaxed">
-              Pantau pesanan masuk, kelola stok gudang, dan cairkan pendapatan toko Anda dengan
-              mudah.
+            <h1 className="text-4xl xl:text-5xl font-black tracking-tight leading-tight text-white uppercase">
+              Portal Mitra <br />
+              <span className="text-transparent bg-clip-text bg-linear-to-r from-pink-400 via-rose-400 to-amber-300">
+                Penjual Zelvira
+              </span>
+            </h1>
+            <p className="text-slate-400 text-sm xl:text-base max-w-lg leading-relaxed">
+              Kelola produk toko, stok gudang, pesanan masuk, promosi, dan pencairan saldo
+              pendapatan Anda secara mandiri dalam satu dashboard Seller Center.
             </p>
           </div>
 
-          <div className="space-y-5">
-            {[
-              {
-                icon: ShoppingBag,
-                title: "Pesanan & Stok Real-Time",
-                desc: "Proses order dan mutasi gudang dalam satu layar.",
-              },
-              {
-                icon: TrendingUp,
-                title: "Analitik & Promosi Toko",
-                desc: "Tingkatkan penjualan dengan voucher dan flash sale.",
-              },
-              {
-                icon: Wallet,
-                title: "Saldo & Withdraw Transparan",
-                desc: "Pantau komisi dan tarik saldo ke rekening Anda.",
-              },
-            ].map((item) => (
-              <div key={item.title} className="flex items-start gap-3.5">
-                <div className="h-10 w-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
-                  <item.icon className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold">{item.title}</p>
-                  <p className="text-xs text-white/75 mt-0.5">{item.desc}</p>
-                </div>
+          {/* 3 Core Seller Pillars */}
+          <div className="space-y-3 max-w-lg">
+            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center gap-3.5 backdrop-blur-sm">
+              <div className="h-10 w-10 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center flex-shrink-0">
+                <Package size={20} />
               </div>
-            ))}
+              <div>
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                  Produk &amp; Stok Mandiri
+                </h4>
+                <p className="text-[11px] text-slate-400">
+                  Atur katalog, varian, harga grosir, dan mutasi stok khusus toko Anda.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center gap-3.5 backdrop-blur-sm">
+              <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center flex-shrink-0">
+                <Wallet size={20} />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                  Saldo &amp; Withdraw Transparan
+                </h4>
+                <p className="text-[11px] text-slate-400">
+                  Pantau saldo tertahan, komisi marketplace, dan tarik dana langsung ke rekening.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/5 flex items-center gap-3.5 backdrop-blur-sm">
+              <div className="h-10 w-10 rounded-xl bg-violet-500/10 text-violet-400 flex items-center justify-center flex-shrink-0">
+                <Users size={20} />
+              </div>
+              <div>
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                  Tim &amp; Akses Staff Toko
+                </h4>
+                <p className="text-[11px] text-slate-400">
+                  Tambahkan admin order, gudang, atau finance dengan hak akses sesuai peran.
+                </p>
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Bottom Note */}
+        <div className="relative z-10 pt-4 border-t border-white/5 text-xs text-slate-500 flex items-center justify-between">
+          <p>© {new Date().getFullYear()} PT Zelvira Global Indonesia</p>
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="text-[11px] text-slate-400 font-medium">Seller Portal Online</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Side: Seller Login Form */}
+      <div className="w-full lg:w-1/2 flex items-center justify-center p-6 md:p-12 lg:p-16 relative bg-slate-950">
+        {/* Mobile Header */}
+        <div className="absolute top-8 left-0 w-full flex flex-col items-center gap-2 lg:hidden">
+          <div className="flex items-center gap-2">
+            <div className="h-8 w-8 rounded-xl bg-pink-500 flex items-center justify-center text-white">
+              <Store size={16} />
+            </div>
+            <span className="text-2xl font-black uppercase italic tracking-tighter text-white">
+              zelvira
+            </span>
+            <span className="text-[9px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-400 border border-pink-500/30">
+              Seller
+            </span>
           </div>
         </div>
 
-        <p className="relative text-xs text-white/60">
-          © {new Date().getFullYear()} PT Zelvira Global Indonesia. All rights reserved.
-        </p>
-      </aside>
-
-      {/* Right Panel: Form */}
-      <div className="flex flex-col justify-center px-6 py-12 sm:px-12 lg:px-20">
-        <div className="mx-auto w-full max-w-md space-y-8">
-          <div className="lg:hidden">
-            <Link href="/">
-              <img src="/logo.png" alt="Zelvira" className="h-9 w-auto object-contain" />
-            </Link>
-          </div>
-
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-              Masuk Seller Center
-            </h1>
-            <p className="mt-2 text-sm text-slate-500">
-              Gunakan akun merchant atau staff toko Anda untuk melanjutkan.
-            </p>
-          </div>
-
-          {error && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-600 dark:border-red-900 dark:bg-red-950/30 dark:text-red-400">
-              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">Email</label>
-              <Input
-                type="email"
-                required
-                placeholder="email@tokoanda.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="h-11 rounded-xl bg-white text-slate-900 border-slate-200"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700">Password</label>
-              <Input
-                type="password"
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="h-11 rounded-xl bg-white text-slate-900 border-slate-200"
-              />
-            </div>
-
-            <Button
-              type="submit"
-              disabled={loading}
-              className="h-12 w-full rounded-xl bg-pink-600 text-sm font-semibold !text-white hover:bg-pink-700 transition"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Memproses...
-                </>
-              ) : (
-                <>
-                  Masuk ke Dashboard Seller <ArrowRight className="ml-2 h-4 w-4 text-white" />
-                </>
-              )}
-            </Button>
-          </form>
-
-          <p className="text-center text-sm text-slate-500">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4 }}
+          className="w-full max-w-md pt-12 lg:pt-0 space-y-5"
+        >
+          <LoginForm />
+          <p className="text-center text-xs text-slate-400">
             Belum punya toko di Zelvira?{" "}
-            <Link href="/register-merchant" className="font-semibold text-pink-600 hover:underline">
+            <Link href="/register-merchant" className="font-semibold text-pink-400 hover:underline">
               Daftar Mitra Sekarang
             </Link>
           </p>
-        </div>
+        </motion.div>
       </div>
-    </main>
+    </div>
   );
 }
