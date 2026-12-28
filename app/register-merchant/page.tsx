@@ -1,49 +1,72 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { apiClient as api } from "@/services/api.client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { CheckCircle2, ArrowRight, Upload, FileCheck2, ShieldCheck } from "lucide-react";
+import {
+  CheckCircle2,
+  ArrowRight,
+  Upload,
+  FileCheck2,
+  ShieldCheck,
+  FileText,
+  X,
+  Loader2,
+} from "lucide-react";
 
 const extractList = (res: any): any[] =>
-  Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.data) ? res.data.data : [];
+  Array.isArray(res)
+    ? res
+    : Array.isArray(res?.data)
+      ? res.data
+      : Array.isArray(res?.data?.data)
+        ? res.data.data
+        : [];
 
 function SearchableSelect({
   placeholder,
   options,
   value,
   disabled,
+  loading,
   onSelect,
 }: {
   placeholder: string;
   options: any[];
   value: string;
   disabled?: boolean;
+  loading?: boolean;
   onSelect: (item: any) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState("");
   const selected = options.find((o) => String(o.id) === String(value));
   const filtered = options.filter((o) =>
-    (o.name || '').toLowerCase().includes(query.trim().toLowerCase())
+    (o.name || "").toLowerCase().includes(query.trim().toLowerCase())
   );
 
   return (
     <div className="relative">
       <button
         type="button"
-        disabled={disabled}
+        disabled={disabled || loading}
         onClick={() => setOpen((v) => !v)}
         className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-3 text-sm text-left flex items-center justify-between disabled:opacity-50"
       >
-        <span className={selected ? 'text-slate-900 dark:text-white truncate' : 'text-slate-400 truncate'}>
-          {selected ? selected.name : placeholder}
+        <span
+          className={
+            selected
+              ? "text-slate-900 dark:text-white truncate"
+              : "text-slate-400 truncate"
+          }
+        >
+          {loading ? "Memuat..." : selected ? selected.name : placeholder}
         </span>
         <span className="text-xs text-slate-400 ml-2">▼</span>
       </button>
-      {open && !disabled && (
+      {open && !disabled && !loading && (
         <div className="absolute z-40 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg p-2 space-y-1.5">
           <Input
             autoFocus
@@ -54,7 +77,9 @@ function SearchableSelect({
           />
           <div className="max-h-48 overflow-y-auto space-y-0.5">
             {filtered.length === 0 ? (
-              <p className="text-xs text-slate-400 text-center py-3">Tidak ditemukan</p>
+              <p className="text-xs text-slate-400 text-center py-3">
+                Tidak ditemukan
+              </p>
             ) : (
               filtered.map((opt) => (
                 <button
@@ -63,7 +88,7 @@ function SearchableSelect({
                   onClick={() => {
                     onSelect(opt);
                     setOpen(false);
-                    setQuery('');
+                    setQuery("");
                   }}
                   className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-pink-50 dark:hover:bg-pink-900/20 text-slate-700 dark:text-slate-200"
                 >
@@ -77,6 +102,8 @@ function SearchableSelect({
     </div>
   );
 }
+
+type DocKey = "ktp" | "npwp" | "nib";
 
 export default function RegisterMerchantPage() {
   const [form, setForm] = useState({
@@ -95,37 +122,63 @@ export default function RegisterMerchantPage() {
     bankName: "",
     accountNumber: "",
     accountHolderName: "",
-    ktpUrl: "",
-    npwpUrl: "",
-    nibUrl: "",
   });
-  const [uploadingField, setUploadingField] = useState<string | null>(null);
+
+  const [selectedFiles, setSelectedFiles] = useState<Partial<Record<DocKey, File>>>({});
+  const [previews, setPreviews] = useState<Partial<Record<DocKey, string>>>({});
+
   const [provinces, setProvinces] = useState<any[]>([]);
   const [cities, setCities] = useState<any[]>([]);
   const [districts, setDistricts] = useState<any[]>([]);
+  const [loadingProv, setLoadingProv] = useState(false);
+  const [loadingCity, setLoadingCity] = useState(false);
+  const [loadingDistrict, setLoadingDistrict] = useState(false);
+
+  const [agreedPrivacy, setAgreedPrivacy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    api.get('/v1/locations/provinces').then((res: any) => {
-      setProvinces(extractList(res));
-    }).catch(() => {});
+    setLoadingProv(true);
+    api
+      .get("/v1/locations/provinces")
+      .then((res: any) => setProvinces(extractList(res)))
+      .catch(() => setProvinces([]))
+      .finally(() => setLoadingProv(false));
   }, []);
+
+  useEffect(() => {
+    return () => {
+      Object.values(previews).forEach((url) => {
+        if (url) URL.revokeObjectURL(url);
+      });
+    };
+  }, [previews]);
 
   const handleProvinceSelect = async (found: any) => {
     const id = String(found.id);
     setForm((prev) => ({
       ...prev,
       provinceId: id,
-      provinceName: found?.name || '',
-      cityId: '',
-      cityName: '',
-      districtId: '',
-      districtName: '',
+      provinceName: found?.name || "",
+      cityId: "",
+      cityName: "",
+      districtId: "",
+      districtName: "",
     }));
     setCities([]);
     setDistricts([]);
     if (id) {
-      const res: any = await api.get(`/v1/locations/cities/${id}`).catch(() => null);
-      setCities(extractList(res));
+      setLoadingCity(true);
+      try {
+        const res: any = await api.get(`/v1/locations/cities/${id}`);
+        setCities(extractList(res));
+      } catch {
+        setCities([]);
+      } finally {
+        setLoadingCity(false);
+      }
     }
   };
 
@@ -134,14 +187,21 @@ export default function RegisterMerchantPage() {
     setForm((prev) => ({
       ...prev,
       cityId: id,
-      cityName: found?.name || '',
-      districtId: '',
-      districtName: '',
+      cityName: found?.name || "",
+      districtId: "",
+      districtName: "",
     }));
     setDistricts([]);
     if (id) {
-      const res: any = await api.get(`/v1/locations/districts/${id}`).catch(() => null);
-      setDistricts(extractList(res));
+      setLoadingDistrict(true);
+      try {
+        const res: any = await api.get(`/v1/locations/districts/${id}`);
+        setDistricts(extractList(res));
+      } catch {
+        setDistricts([]);
+      } finally {
+        setLoadingDistrict(false);
+      }
     }
   };
 
@@ -149,83 +209,97 @@ export default function RegisterMerchantPage() {
     setForm((prev) => ({
       ...prev,
       districtId: String(found.id),
-      districtName: found?.name || '',
+      districtName: found?.name || "",
     }));
   };
-  const [agreedPrivacy, setAgreedPrivacy] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
-  const handleFileUpload = async (field: "ktpUrl" | "npwpUrl" | "nibUrl", file?: File) => {
+  const handleFileSelect = (field: DocKey, file?: File) => {
     if (!file) return;
-    setUploadingField(field);
-    setError("");
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      const res = await api.post("/v1/upload", fd, {
-        headers: { "Content-Type": "multipart/form-data" },
-      });
-      const url = res.data?.url ?? res.data?.data?.url ?? res.data?.data;
-      if (!url) throw new Error("URL upload tidak ditemukan");
-      setForm((prev) => ({ ...prev, [field]: url }));
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message || "Gagal mengunggah dokumen. Pastikan format JPG/PNG/PDF.",
-      );
-    } finally {
-      setUploadingField(null);
+    if (previews[field]) {
+      URL.revokeObjectURL(previews[field]!);
     }
+    setSelectedFiles((prev) => ({ ...prev, [field]: file }));
+    if (file.type.startsWith("image/")) {
+      setPreviews((prev) => ({ ...prev, [field]: URL.createObjectURL(file) }));
+    } else {
+      setPreviews((prev) => ({ ...prev, [field]: undefined }));
+    }
+    setError("");
+  };
+
+  const handleRemoveFile = (field: DocKey) => {
+    if (previews[field]) {
+      URL.revokeObjectURL(previews[field]!);
+    }
+    setSelectedFiles((prev) => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    setPreviews((prev) => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.provinceId || !form.cityId) {
+      setError("Silakan pilih Provinsi dan Kota / Kabupaten terlebih dahulu.");
+      return;
+    }
+    if (!selectedFiles.ktp) {
+      setError("Dokumen Foto KTP Pemilik wajib dipilih.");
+      return;
+    }
     if (!agreedPrivacy) {
-      setError("Anda wajib menyetujui Kebijakan Privasi & Syarat Ketentuan Mitra Zelvira.");
+      setError(
+        "Anda wajib menyetujui Kebijakan Privasi & Syarat Ketentuan Mitra Zelvira."
+      );
       return;
     }
-    if (!form.ktpUrl) {
-      setError("Dokumen KTP Pemilik wajib diunggah.");
-      return;
-    }
+
     setError("");
     setLoading(true);
     try {
-      const documents = [
-        form.ktpUrl ? { docType: "KTP_OWNER", fileUrl: form.ktpUrl } : null,
-        form.npwpUrl ? { docType: "NPWP", fileUrl: form.npwpUrl } : null,
-        form.nibUrl ? { docType: "SIUP_NIB", fileUrl: form.nibUrl } : null,
-      ].filter(Boolean);
+      const merchantPayload = {
+        name: form.name,
+        description: form.description,
+        picName: form.picName,
+        picPhone: form.picPhone,
+        addressLine: form.addressLine,
+        provinceId: Number(form.provinceId),
+        provinceName: form.provinceName,
+        cityId: Number(form.cityId),
+        cityName: form.cityName,
+        districtId: form.districtId ? Number(form.districtId) : undefined,
+        districtName: form.districtName || undefined,
+        postalCode: form.postalCode,
+        bankName: form.bankName,
+        accountNumber: form.accountNumber,
+        accountHolderName: form.accountHolderName,
+      };
 
-      await api.post("/merchants/register", {
-        merchant: {
-          name: form.name,
-          description: form.description,
-          picName: form.picName,
-          picPhone: form.picPhone,
-          addressLine: form.addressLine,
-          provinceId: form.provinceId ? Number(form.provinceId) : undefined,
-          provinceName: form.provinceName,
-          cityId: form.cityId ? Number(form.cityId) : undefined,
-          cityName: form.cityName,
-          districtId: form.districtId ? Number(form.districtId) : undefined,
-          districtName: form.districtName,
-          postalCode: form.postalCode,
-          bankName: form.bankName,
-          accountNumber: form.accountNumber,
-          accountHolderName: form.accountHolderName,
-        },
-        documents,
-      });
+      const fd = new FormData();
+      fd.append("merchant", JSON.stringify(merchantPayload));
+      if (selectedFiles.ktp) fd.append("ktp", selectedFiles.ktp);
+      if (selectedFiles.npwp) fd.append("npwp", selectedFiles.npwp);
+      if (selectedFiles.nib) fd.append("nib", selectedFiles.nib);
+
+      await api.post("/merchants/register", fd);
       setSuccess(true);
     } catch (err: any) {
       setError(
-        err?.response?.data?.message || "Gagal mendaftar merchant. Pastikan Anda sudah login.",
+        err?.message ||
+          err?.response?.data?.message ||
+          "Gagal mendaftar merchant. Periksa kembali data & dokumen Anda."
       );
     } finally {
       setLoading(false);
@@ -241,8 +315,8 @@ export default function RegisterMerchantPage() {
             Pendaftaran Terkirim!
           </h1>
           <p className="text-sm text-slate-500">
-            Pengajuan merchant mitra Zelvira Anda sedang ditinjau oleh tim kami. Setelah disetujui,
-            Anda dapat login melalui portal Seller Center.
+            Pengajuan merchant mitra Zelvira Anda beserta dokumen verifikasi
+            telah diterima dan sedang ditinjau oleh tim kami.
           </p>
           <Link href="/admin/login">
             <Button className="w-full mt-2 bg-pink-600 hover:bg-pink-500 text-white">
@@ -265,7 +339,10 @@ export default function RegisterMerchantPage() {
               className="h-9 w-auto object-contain"
             />
           </Link>
-          <Link href="/admin/login" className="text-xs font-semibold text-pink-600 hover:underline">
+          <Link
+            href="/admin/login"
+            className="text-xs font-semibold text-pink-600 hover:underline"
+          >
             Sudah punya toko? Masuk
           </Link>
         </div>
@@ -275,7 +352,9 @@ export default function RegisterMerchantPage() {
             Daftar Mitra Merchant Zelvira
           </h1>
           <p className="text-sm text-slate-500">
-            Lengkapi data toko, alamat pengiriman, rekening, dan dokumen verifikasi
+            Lengkapi data toko, alamat pengiriman, rekening, dan dokumen
+            verifikasi. Dokumen akan diunggah bersamaan saat Anda menekan tombol
+            daftar.
           </p>
         </div>
 
@@ -337,6 +416,7 @@ export default function RegisterMerchantPage() {
                 placeholder="Pilih Provinsi *"
                 options={provinces}
                 value={form.provinceId}
+                loading={loadingProv}
                 onSelect={handleProvinceSelect}
               />
               <SearchableSelect
@@ -344,6 +424,7 @@ export default function RegisterMerchantPage() {
                 options={cities}
                 value={form.cityId}
                 disabled={!form.provinceId}
+                loading={loadingCity}
                 onSelect={handleCitySelect}
               />
               <SearchableSelect
@@ -351,6 +432,7 @@ export default function RegisterMerchantPage() {
                 options={districts}
                 value={form.districtId}
                 disabled={!form.cityId}
+                loading={loadingDistrict}
                 onSelect={handleDistrictSelect}
               />
               <Input
@@ -394,45 +476,84 @@ export default function RegisterMerchantPage() {
 
           <div className="space-y-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              4. Upload Dokumen Verifikasi
+              4. Dokumen Verifikasi (Preview Lokal, Diunggah Saat Submit)
             </h2>
             {[
-              { field: "ktpUrl" as const, label: "Foto KTP Pemilik *" },
-              { field: "npwpUrl" as const, label: "NPWP (Opsional)" },
-              { field: "nibUrl" as const, label: "SIUP / NIB (Opsional)" },
-            ].map((doc) => (
-              <div
-                key={doc.field}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 dark:border-slate-800 p-3"
-              >
-                <div className="flex items-center gap-2 text-sm">
-                  {form[doc.field] ? (
-                    <FileCheck2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                  ) : (
-                    <Upload className="h-4 w-4 text-slate-400 shrink-0" />
+              { field: "ktp" as DocKey, label: "Foto KTP Pemilik *" },
+              { field: "npwp" as DocKey, label: "NPWP (Opsional)" },
+              { field: "nib" as DocKey, label: "SIUP / NIB (Opsional)" },
+            ].map((doc) => {
+              const file = selectedFiles[doc.field];
+              const previewUrl = previews[doc.field];
+              return (
+                <div
+                  key={doc.field}
+                  className="rounded-xl border border-slate-200 dark:border-slate-800 p-3 space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-sm min-w-0">
+                      {file ? (
+                        <FileCheck2 className="h-4 w-4 text-emerald-500 shrink-0" />
+                      ) : (
+                        <Upload className="h-4 w-4 text-slate-400 shrink-0" />
+                      )}
+                      <span className="font-medium shrink-0">{doc.label}</span>
+                      {file && (
+                        <span className="text-xs text-emerald-600 truncate">
+                          {file.name}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {file && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFile(doc.field)}
+                          className="p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
+                          title="Hapus file"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                      <label className="cursor-pointer text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-pink-50 dark:hover:bg-pink-900/20 text-pink-600 transition">
+                        {file ? "Ganti File" : "Pilih File"}
+                        <input
+                          type="file"
+                          accept="image/*,.pdf"
+                          className="hidden"
+                          disabled={loading}
+                          onChange={(e) =>
+                            handleFileSelect(doc.field, e.target.files?.[0])
+                          }
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {file && previewUrl && (
+                    <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+                      <img
+                        src={previewUrl}
+                        alt={`Preview ${doc.label}`}
+                        className="max-h-48 w-full object-contain"
+                      />
+                    </div>
                   )}
-                  <span className="font-medium">{doc.label}</span>
-                  {form[doc.field] && <span className="text-xs text-emerald-600">Terunggah</span>}
+
+                  {file && !previewUrl && (
+                    <div className="flex items-center gap-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+                      <FileText className="h-4 w-4 text-pink-600 shrink-0" />
+                      <span className="truncate">{file.name}</span>
+                      <span className="ml-auto text-slate-400 shrink-0">
+                        {(file.size / 1024).toFixed(0)} KB
+                      </span>
+                    </div>
+                  )}
                 </div>
-                <label className="cursor-pointer text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-pink-50 dark:hover:bg-pink-900/20 text-pink-600 transition">
-                  {uploadingField === doc.field
-                    ? "Mengunggah..."
-                    : form[doc.field]
-                      ? "Ganti File"
-                      : "Pilih File"}
-                  <input
-                    type="file"
-                    accept="image/*,.pdf"
-                    className="hidden"
-                    disabled={uploadingField !== null}
-                    onChange={(e) => handleFileUpload(doc.field, e.target.files?.[0])}
-                  />
-                </label>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          {/* Privacy Policy */}
           <label className="flex items-start gap-2.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer bg-slate-50 dark:bg-slate-800/50 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800">
             <input
               type="checkbox"
@@ -442,25 +563,34 @@ export default function RegisterMerchantPage() {
             />
             <span className="leading-relaxed">
               Saya menyatakan data yang diisi benar dan menyetujui{" "}
-              <a
-                href="https://zelvira.co.id/privacy-policy"
+              <Link
+                href="/privacy-policy"
                 target="_blank"
-                rel="noopener noreferrer"
                 className="text-pink-600 font-semibold hover:underline"
               >
                 Kebijakan Privasi
-              </a>{" "}
-              serta Syarat &amp; Ketentuan Mitra Seller PT Zelvira Global Indonesia.
+              </Link>{" "}
+              serta Syarat &amp; Ketentuan Mitra Seller PT Zelvira Global
+              Indonesia.
             </span>
           </label>
 
           <Button
             type="submit"
-            disabled={loading || uploadingField !== null}
+            disabled={loading}
             className="w-full bg-pink-600 hover:bg-pink-500 text-white py-6 text-sm font-semibold rounded-xl"
           >
-            <ShieldCheck className="h-4 w-4 mr-2" />
-            {loading ? "Mengirim Pengajuan..." : "Daftar Jadi Mitra Merchant"}
+            {loading ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Mengirim Pendaftaran &amp; Dokumen...
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="h-4 w-4 mr-2" />
+                Daftar Jadi Mitra Merchant
+              </>
+            )}
           </Button>
         </form>
       </div>
