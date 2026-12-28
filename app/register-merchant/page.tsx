@@ -107,6 +107,9 @@ type DocKey = "ktp" | "npwp" | "nib";
 
 export default function RegisterMerchantPage() {
   const [form, setForm] = useState({
+    email: "",
+    password: "",
+    confirmPassword: "",
     name: "",
     description: "",
     picName: "",
@@ -251,6 +254,14 @@ export default function RegisterMerchantPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.email.trim() || !form.password || form.password.length < 6) {
+      setError("Email dan password (minimal 6 karakter) wajib diisi untuk akun login Seller.");
+      return;
+    }
+    if (form.password !== form.confirmPassword) {
+      setError("Konfirmasi password tidak cocok.");
+      return;
+    }
     if (!form.provinceId || !form.cityId) {
       setError("Silakan pilih Provinsi dan Kota / Kabupaten terlebih dahulu.");
       return;
@@ -289,6 +300,8 @@ export default function RegisterMerchantPage() {
 
       const fd = new FormData();
       fd.append("merchant", JSON.stringify(merchantPayload));
+      fd.append("email", form.email.trim().toLowerCase());
+      fd.append("password", form.password);
       if (selectedFiles.ktp) fd.append("ktp", selectedFiles.ktp);
       if (selectedFiles.npwp) fd.append("npwp", selectedFiles.npwp);
       if (selectedFiles.nib) fd.append("nib", selectedFiles.nib);
@@ -365,6 +378,40 @@ export default function RegisterMerchantPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-6">
+          <div className="space-y-3">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Akun Login Seller
+            </h2>
+            <Input
+              name="email"
+              type="email"
+              placeholder="Email Login Toko *"
+              required
+              value={form.email}
+              onChange={handleChange}
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Input
+                name="password"
+                type="password"
+                placeholder="Password (min. 6 karakter) *"
+                required
+                minLength={6}
+                value={form.password}
+                onChange={handleChange}
+              />
+              <Input
+                name="confirmPassword"
+                type="password"
+                placeholder="Konfirmasi Password *"
+                required
+                minLength={6}
+                value={form.confirmPassword}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
           <div className="space-y-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
               1. Informasi Toko
