@@ -78,7 +78,6 @@ export const NAV_GROUPS = [
     title: "Promosi & Konten",
     items: [
       { name: "Voucher Toko", href: "/admin/vouchers", icon: Tag, menuKey: "vouchers" },
-      { name: "Flash Sale Toko", href: "/admin/flash-sales", icon: Zap, menuKey: "flash_sales" },
       { name: "Social Media", href: "/admin/social", icon: Share2, menuKey: "social" },
     ],
   },
@@ -157,7 +156,6 @@ export default function AdminSidebar({
     "stock_transactions",
     "suppliers",
     "vouchers",
-    "flash_sales",
     "social",
     "chat",
     "reviews",
