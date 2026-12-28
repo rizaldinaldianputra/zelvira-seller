@@ -139,15 +139,29 @@ export default function AdminSidebar({
     user?.role === "ROLE_ADMIN" ||
     user?.systemRole?.name === "ADMIN";
 
-  const isMerchant = user?.role === "MERCHANT" || user?.systemRole?.name === "MERCHANT";
+  const isMerchant =
+    userRoles.includes("ROLE_MERCHANT") ||
+    userRoles.includes("MERCHANT") ||
+    user?.role === "MERCHANT" ||
+    user?.role === "ROLE_MERCHANT" ||
+    user?.systemRole?.name === "MERCHANT";
   const MERCHANT_ALLOWED_KEYS = new Set([
     "dashboard",
+    "merchant_portal",
+    "notifications",
+    "order_tasks",
     "orders",
     "products",
     "purchase_orders",
     "goods_receipts",
     "stock_transactions",
     "suppliers",
+    "vouchers",
+    "flash_sales",
+    "social",
+    "chat",
+    "reviews",
+    "support",
     "merchant_finance",
     "merchant_team",
     "profile",

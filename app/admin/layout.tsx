@@ -32,6 +32,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     if (typeof window === 'undefined') return false;
     return tokenIsAlive();
   });
+  const [notSeller, setNotSeller] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -47,8 +48,48 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
+    try {
+      const rawUser = localStorage.getItem('zelixa_user');
+      if (rawUser) {
+        const u = JSON.parse(rawUser);
+        const roles: string[] = Array.isArray(u?.roles) ? u.roles : [];
+        const hasAccess =
+          roles.includes('ROLE_MERCHANT') ||
+          roles.includes('MERCHANT') ||
+          roles.includes('ROLE_ADMIN') ||
+          roles.includes('ADMIN') ||
+          u?.role === 'MERCHANT' ||
+          u?.role === 'ROLE_MERCHANT' ||
+          u?.role === 'ADMIN' ||
+          u?.role === 'ROLE_ADMIN' ||
+          u?.systemRole?.name === 'MERCHANT' ||
+          u?.systemRole?.name === 'ADMIN';
+        setNotSeller(!hasAccess);
+      }
+    } catch {
+      setNotSeller(false);
+    }
     setAuthChecked(true);
   }, [pathname, router]);
+
+  if (notSeller) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+        <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-4 shadow-sm">
+          <h1 className="text-xl font-bold text-slate-900">Belum Terdaftar sebagai Seller</h1>
+          <p className="text-sm text-slate-500">
+            Akun Anda belum memiliki akses Merchant aktif. Silakan daftar sebagai mitra merchant atau tunggu persetujuan admin.
+          </p>
+          <a
+            href="/register-merchant"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-pink-600 px-5 py-3 text-sm font-semibold text-white hover:bg-pink-500 transition"
+          >
+            Daftar Jadi Mitra Merchant
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   if (!authChecked && typeof window !== 'undefined' && !tokenIsAlive()) {
     return (
