@@ -1,30 +1,30 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { authService } from '@/services/auth.service';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { ArrowRight, Loader2, AlertCircle, ShoppingBag, Wallet, TrendingUp } from 'lucide-react';
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { authService } from "@/services/auth.service";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ArrowRight, Loader2, AlertCircle, ShoppingBag, Wallet, TrendingUp } from "lucide-react";
 
 export default function SellerLoginPage() {
   const router = useRouter();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (loading) return;
-    setError('');
+    setError("");
     setLoading(true);
     try {
       await authService.login({ email, password });
-      router.push('/admin/merchant-portal');
+      router.push("/admin/merchant-portal");
     } catch (err: any) {
-      setError(err?.response?.data?.message || 'Email atau password salah.');
+      setError(err?.response?.data?.message || "Email atau password salah.");
     } finally {
       setLoading(false);
     }
@@ -47,15 +47,28 @@ export default function SellerLoginPage() {
               Selamat datang kembali di Zelvira Seller Center.
             </h2>
             <p className="text-sm text-white/80 leading-relaxed">
-              Pantau pesanan masuk, kelola stok gudang, dan cairkan pendapatan toko Anda dengan mudah.
+              Pantau pesanan masuk, kelola stok gudang, dan cairkan pendapatan toko Anda dengan
+              mudah.
             </p>
           </div>
 
           <div className="space-y-5">
             {[
-              { icon: ShoppingBag, title: 'Pesanan & Stok Real-Time', desc: 'Proses order dan mutasi gudang dalam satu layar.' },
-              { icon: TrendingUp, title: 'Analitik & Promosi Toko', desc: 'Tingkatkan penjualan dengan voucher dan flash sale.' },
-              { icon: Wallet, title: 'Saldo & Withdraw Transparan', desc: 'Pantau komisi dan tarik saldo ke rekening Anda.' },
+              {
+                icon: ShoppingBag,
+                title: "Pesanan & Stok Real-Time",
+                desc: "Proses order dan mutasi gudang dalam satu layar.",
+              },
+              {
+                icon: TrendingUp,
+                title: "Analitik & Promosi Toko",
+                desc: "Tingkatkan penjualan dengan voucher dan flash sale.",
+              },
+              {
+                icon: Wallet,
+                title: "Saldo & Withdraw Transparan",
+                desc: "Pantau komisi dan tarik saldo ke rekening Anda.",
+              },
             ].map((item) => (
               <div key={item.title} className="flex items-start gap-3.5">
                 <div className="h-10 w-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
@@ -144,7 +157,7 @@ export default function SellerLoginPage() {
           </form>
 
           <p className="text-center text-sm text-slate-500">
-            Belum punya toko di Zelvira?{' '}
+            Belum punya toko di Zelvira?{" "}
             <Link href="/register-merchant" className="font-semibold text-pink-600 hover:underline">
               Daftar Mitra Sekarang
             </Link>
