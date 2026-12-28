@@ -38,6 +38,8 @@ export interface MerchantMember {
   id: number;
   merchantId: number;
   userId: number;
+  fullName?: string;
+  email?: string;
   role: 'OWNER' | 'MANAGER' | 'STAFF_INVENTORY' | 'STAFF_ORDER' | 'STAFF_FINANCE' | 'STAFF_MARKETING';
   menuKeys?: string;
   isActive: boolean;
@@ -112,9 +114,12 @@ export const MerchantPortalService = {
     const res = await api.get(`/merchants/${merchantId}/members`);
     return res.data?.data ?? res.data ?? [];
   },
-  addMember: async (merchantId: number, userId: number, role: MerchantMember['role'], menuKeys?: string) => {
-    const res = await api.post(`/merchants/${merchantId}/members`, { userId, role, menuKeys });
-    return res.data?.data ?? res.data;
+  addMember: async (
+    merchantId: number,
+    payload: { fullName?: string; email?: string; password?: string; userId?: number; role: MerchantMember['role']; menuKeys?: string }
+  ) => {
+    const res: any = await api.post(`/merchants/${merchantId}/members`, payload);
+    return res?.data?.data ?? res?.data ?? res;
   },
   removeMember: async (merchantId: number, targetUserId: number) => {
     await api.delete(`/merchants/${merchantId}/members/${targetUserId}`);
