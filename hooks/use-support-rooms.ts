@@ -21,7 +21,7 @@ export function useSupportRooms() {
   const fetchRooms = async () => {
     try {
       console.log('[useSupportRooms] Fetching /v1/chat/rooms...');
-      const response = await apiClient.get<any>('/v1/chat/rooms');
+      const response = await apiClient.get<any>('/v1/chat/rooms', { params: { type: 'COMPLAINT' } });
       console.log('[useSupportRooms] Raw response:', response);
 
       const list = Array.isArray(response)
