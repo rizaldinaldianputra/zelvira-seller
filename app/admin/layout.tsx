@@ -1,108 +1,223 @@
 "use client";
 
-import { useState, useEffect } from 'react';
-import { useRouter, usePathname } from 'next/navigation';
-import AdminSidebar from '@/components/admin/AdminSidebar';
-import AdminHeader from '@/components/admin/AdminHeader';
-import RouteProgressBar from '@/components/admin/RouteProgressBar';
-import { MerchantPortalService } from '@/services/merchant.service';
-import { cn } from '@/lib/utils';
+import { useState, useEffect } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import Link from "next/link";
+import { Clock, AlertTriangle, LogOut, Store } from "lucide-react";
+import AdminSidebar from "@/components/admin/AdminSidebar";
+import AdminHeader from "@/components/admin/AdminHeader";
+import RouteProgressBar from "@/components/admin/RouteProgressBar";
+import { MerchantPortalService, Merchant } from "@/services/merchant.service";
+import { authService } from "@/services/auth.service";
+import { cn } from "@/lib/utils";
 
-/**
- * Decodes a JWT payload without verifying the signature — this only reads the
- * expiry to decide whether the stored session is still usable. Signature
- * verification happens server-side on every API call.
- */
 function tokenIsAlive(): boolean {
-  if (typeof window === 'undefined') return false;
-  const token = localStorage.getItem('zelixa_token');
-  if (!token || token === 'undefined' || token === 'null') return false;
+  if (typeof window === "undefined") return false;
+  const token = localStorage.getItem("zelixa_token");
+  if (!token || token === "undefined" || token === "null") return false;
   try {
-    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-    if (!payload?.exp) return true; // token without exp: let the API decide
+    const payload = JSON.parse(
+      atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))
+    );
+    if (!payload?.exp) return true;
     return payload.exp * 1000 > Date.now();
   } catch {
     return false;
   }
 }
 
-export default function AdminLayout({ children }: { children: React.ReactNode }) {
+export default function AdminLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [authChecked, setAuthChecked] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    return tokenIsAlive();
-  });
+  const [authChecked, setAuthChecked] = useState(false);
   const [notSeller, setNotSeller] = useState(false);
+  const [lockedMerchant, setLockedMerchant] = useState<Merchant | null>(null);
   const router = useRouter();
   const pathname = usePathname();
 
+  const handleLogout = () => {
+    authService.logout();
+    router.replace("/login");
+  };
+
   useEffect(() => {
-    if (pathname === '/login' || pathname.startsWith('/auth')) {
+    if (pathname === "/login" || pathname === "/admin/login" || pathname.startsWith("/auth")) {
       setAuthChecked(true);
       return;
     }
     if (!tokenIsAlive()) {
-      localStorage.removeItem('zelixa_token');
-      localStorage.removeItem('zelixa_user');
-      window.dispatchEvent(new Event('auth-change'));
+      localStorage.removeItem("zelixa_token");
+      localStorage.removeItem("zelixa_user");
+      window.dispatchEvent(new Event("auth-change"));
       router.replace(`/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
+
+    let isAdmin = false;
     try {
-      const rawUser = localStorage.getItem('zelixa_user');
+      const rawUser = localStorage.getItem("zelixa_user");
       if (rawUser) {
         const u = JSON.parse(rawUser);
         const roles: string[] = Array.isArray(u?.roles) ? u.roles : [];
-        const hasAccess =
-          roles.includes('ROLE_MERCHANT') ||
-          roles.includes('MERCHANT') ||
-          roles.includes('ROLE_ADMIN') ||
-          roles.includes('ADMIN') ||
-          u?.role === 'MERCHANT' ||
-          u?.role === 'ROLE_MERCHANT' ||
-          u?.role === 'ADMIN' ||
-          u?.role === 'ROLE_ADMIN' ||
-          u?.systemRole?.name === 'MERCHANT' ||
-          u?.systemRole?.name === 'ADMIN';
-        if (hasAccess) {
-          setNotSeller(false);
-        } else {
-          // Allow newly registered merchants (PENDING_REVIEW) to enter and see waiting approval dashboard
-          MerchantPortalService.getMyMerchants()
-            .then((list) => setNotSeller(!list || list.length === 0))
-            .catch(() => setNotSeller(true));
-        }
+        isAdmin =
+          roles.includes("ROLE_ADMIN") ||
+          roles.includes("ADMIN") ||
+          u?.role === "ADMIN" ||
+          u?.role === "ROLE_ADMIN" ||
+          u?.systemRole?.name === "ADMIN";
       }
     } catch {
-      setNotSeller(false);
+      isAdmin = false;
     }
-    setAuthChecked(true);
+
+    if (isAdmin) {
+      setNotSeller(false);
+      setLockedMerchant(null);
+      setAuthChecked(true);
+      return;
+    }
+
+    MerchantPortalService.getMyMerchants()
+      .then((list) => {
+        if (!list || list.length === 0) {
+          setNotSeller(true);
+          setLockedMerchant(null);
+        } else {
+          const active = list.find((m) => m.status === "ACTIVE");
+          if (active) {
+            setNotSeller(false);
+            setLockedMerchant(null);
+          } else {
+            // Lock ALL Seller Center features until admin approves the merchant
+            setNotSeller(false);
+            setLockedMerchant(list[0]);
+          }
+        }
+      })
+      .catch(() => {
+        setNotSeller(true);
+        setLockedMerchant(null);
+      })
+      .finally(() => {
+        setAuthChecked(true);
+      });
   }, [pathname, router]);
+
+  if (pathname === "/admin/login" || pathname === "/login") {
+    return <>{children}</>;
+  }
+
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
+        <p className="text-slate-400 font-bold text-sm">Memeriksa status toko...</p>
+      </div>
+    );
+  }
 
   if (notSeller) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
         <div className="max-w-md w-full rounded-2xl border border-slate-200 bg-white p-8 text-center space-y-4 shadow-sm">
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center">
+            <Store className="h-7 w-7" />
+          </div>
           <h1 className="text-xl font-bold text-slate-900">Belum Terdaftar sebagai Seller</h1>
           <p className="text-sm text-slate-500">
-            Akun Anda belum memiliki akses Merchant aktif. Silakan daftar sebagai mitra merchant atau tunggu persetujuan admin.
+            Akun Anda belum memiliki toko Merchant terdaftar di Zelvira Seller Center.
           </p>
-          <a
-            href="/register-merchant"
-            className="inline-flex w-full items-center justify-center rounded-xl bg-pink-600 px-5 py-3 text-sm font-semibold text-white hover:bg-pink-500 transition"
-          >
-            Daftar Jadi Mitra Merchant
-          </a>
+          <div className="flex flex-col gap-2 pt-2">
+            <Link
+              href="/register-merchant"
+              className="inline-flex w-full items-center justify-center rounded-xl bg-pink-600 px-5 py-3 text-sm font-semibold text-white hover:bg-pink-500 transition"
+            >
+              Daftar Jadi Mitra Merchant
+            </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 transition"
+            >
+              <LogOut className="h-4 w-4" /> Keluar
+            </button>
+          </div>
         </div>
       </div>
     );
   }
 
-  if (!authChecked && typeof window !== 'undefined' && !tokenIsAlive()) {
+  if (lockedMerchant) {
+    const isPending = lockedMerchant.status === "PENDING_REVIEW";
     return (
-      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
-        <p className="text-slate-400 font-bold text-sm">Checking session...</p>
+      <div className="min-h-screen bg-slate-50 flex flex-col">
+        <header className="h-16 border-b border-slate-200 bg-white px-6 flex items-center justify-between">
+          <img src="/logo.png" alt="Zelvira Seller Center" className="h-8 w-auto object-contain" />
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+          >
+            <LogOut className="h-4 w-4" /> Keluar
+          </button>
+        </header>
+        <main className="flex-1 flex items-center justify-center p-6">
+          <div className="max-w-xl w-full rounded-3xl border border-slate-200 bg-white p-8 text-center space-y-5 shadow-sm">
+            <div
+              className={cn(
+                "mx-auto h-16 w-16 rounded-2xl flex items-center justify-center",
+                isPending ? "bg-amber-50 text-amber-500" : "bg-red-50 text-red-500"
+              )}
+            >
+              {isPending ? <Clock className="h-8 w-8" /> : <AlertTriangle className="h-8 w-8" />}
+            </div>
+            <span
+              className={cn(
+                "inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider",
+                isPending ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"
+              )}
+            >
+              {isPending ? "Menunggu Persetujuan Admin" : lockedMerchant.status}
+            </span>
+            <h1 className="text-2xl font-bold text-slate-900">
+              {isPending
+                ? `Toko "${lockedMerchant.name}" Sedang Ditinjau`
+                : lockedMerchant.status === "REJECTED"
+                  ? "Pengajuan Toko Ditolak"
+                  : "Toko Sedang Disuspend"}
+            </h1>
+            <p className="text-sm text-slate-500 leading-relaxed">
+              {isPending ? (
+                <>
+                  Terima kasih telah mendaftar di Zelvira Seller Center. Tim kami sedang memverifikasi
+                  data dan dokumen Anda. Estimasi proses persetujuan adalah{" "}
+                  <strong className="text-slate-800">1x24 – 3x24 jam kerja</strong>. Seluruh fitur
+                  toko terkunci dan akan terbuka otomatis setelah disetujui admin.
+                </>
+              ) : (
+                lockedMerchant.rejectionReason ||
+                "Silakan hubungi tim dukungan Zelvira untuk informasi lebih lanjut."
+              )}
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-4 border-t border-slate-100">
+              <div className="rounded-xl bg-slate-50 p-3.5">
+                <p className="text-[11px] text-slate-400">Kode Merchant</p>
+                <p className="text-sm font-mono font-semibold text-slate-800">{lockedMerchant.code}</p>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3.5">
+                <p className="text-[11px] text-slate-400">Alamat Origin</p>
+                <p className="text-sm font-medium text-slate-800 truncate">
+                  {[lockedMerchant.cityName, lockedMerchant.provinceName].filter(Boolean).join(", ") ||
+                    lockedMerchant.addressLine ||
+                    "-"}
+                </p>
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
     );
   }
@@ -117,21 +232,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         setIsCollapsed={setIsCollapsed}
       />
 
-      <main className={cn(
-        "flex-1 flex flex-col min-w-0 admin-main",
-        // Only transition margin-left, not ALL properties (was causing jank)
-        "main-content-transition",
-        isCollapsed ? "lg:ml-20" : "lg:ml-0"
-      )}>
+      <main
+        className={cn(
+          "flex-1 flex flex-col min-w-0 admin-main",
+          "main-content-transition",
+          isCollapsed ? "lg:ml-20" : "lg:ml-0"
+        )}
+      >
         <AdminHeader
           onMenuClick={() => setIsSidebarOpen(true)}
           isCollapsed={isCollapsed}
           setIsCollapsed={setIsCollapsed}
         />
         <div className="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 dark:bg-slate-950 p-4 md:p-6 lg:p-8">
-          <div className="mx-auto max-w-7xl page-enter">
-            {children}
-          </div>
+          <div className="mx-auto max-w-7xl page-enter">{children}</div>
         </div>
       </main>
     </div>
