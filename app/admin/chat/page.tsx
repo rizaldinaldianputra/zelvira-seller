@@ -43,14 +43,16 @@ export default function SellerChatPage() {
     });
   }, []);
 
-  const loadRooms = async (merchantId?: number) => {
+  const loadRooms = async (merchantId: number) => {
     setLoadingRooms(true);
     try {
       const res: any = await api.get('/v1/chat/rooms', {
-        params: merchantId ? { merchantId } : undefined,
+        params: { merchantId },
       });
       const list = Array.isArray(res) ? res : res?.data?.data ?? res?.data ?? [];
-      setRooms(Array.isArray(list) ? list : []);
+      const arr = Array.isArray(list) ? list : [];
+      setRooms(arr);
+      setActiveRoom((prev) => prev || (arr.length > 0 ? arr[0] : null));
     } catch {
       setRooms([]);
     } finally {
@@ -59,7 +61,10 @@ export default function SellerChatPage() {
   };
 
   useEffect(() => {
-    loadRooms(merchant?.id);
+    if (!merchant?.id) return;
+    loadRooms(merchant.id);
+    const interval = setInterval(() => loadRooms(merchant.id), 10000);
+    return () => clearInterval(interval);
   }, [merchant?.id]);
 
   useEffect(() => {
@@ -131,7 +136,7 @@ export default function SellerChatPage() {
             Pesan masuk khusus untuk toko {merchant?.name || 'Anda'}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={() => loadRooms(merchant?.id)}>
+        <Button variant="outline" size="sm" onClick={() => merchant?.id && loadRooms(merchant.id)}>
           <RefreshCw className="h-4 w-4 mr-1.5" /> Refresh
         </Button>
       </div>
