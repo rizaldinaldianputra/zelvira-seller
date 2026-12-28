@@ -31,7 +31,7 @@ export default function SellerLoginPage() {
   };
 
   return (
-    <main className="min-h-dvh bg-white dark:bg-slate-950 grid lg:grid-cols-[460px_minmax(0,1fr)]">
+    <main className="min-h-dvh bg-white text-slate-900 grid lg:grid-cols-[460px_minmax(0,1fr)]">
       {/* Left Panel: Branding */}
       <aside className="relative hidden lg:flex flex-col justify-between overflow-hidden bg-gradient-to-br from-pink-700 via-pink-600 to-rose-500 p-12 text-white">
         <div className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full border border-white/20" />
@@ -85,7 +85,7 @@ export default function SellerLoginPage() {
           </div>
 
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
               Masuk Seller Center
             </h1>
             <p className="mt-2 text-sm text-slate-500">
@@ -102,26 +102,26 @@ export default function SellerLoginPage() {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Email</label>
+              <label className="text-sm font-medium text-slate-700">Email</label>
               <Input
                 type="email"
                 required
                 placeholder="email@tokoanda.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-11 rounded-xl"
+                className="h-11 rounded-xl bg-white text-slate-900 border-slate-200"
               />
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Password</label>
+              <label className="text-sm font-medium text-slate-700">Password</label>
               <Input
                 type="password"
                 required
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-11 rounded-xl"
+                className="h-11 rounded-xl bg-white text-slate-900 border-slate-200"
               />
             </div>
 
