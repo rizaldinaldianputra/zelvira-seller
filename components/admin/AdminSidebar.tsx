@@ -54,6 +54,7 @@ export const NAV_GROUPS = [
     title: "Seller Home",
     items: [
       { name: "Dashboard Toko", href: "/admin/merchant-portal", icon: Store, menuKey: "merchant_portal" },
+      { name: "Kelola Toko & Etalase", href: "/admin/store-settings", icon: Sliders, menuKey: "store_settings" },
       { name: "Notifikasi", href: "/admin/notifications", icon: Bell, menuKey: "notifications" },
     ],
   },
@@ -147,6 +148,7 @@ export default function AdminSidebar({
   const MERCHANT_ALLOWED_KEYS = new Set([
     "dashboard",
     "merchant_portal",
+    "store_settings",
     "notifications",
     "order_tasks",
     "orders",

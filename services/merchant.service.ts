@@ -85,8 +85,12 @@ export const MerchantService = {
 
 export const MerchantPortalService = {
   getMyMerchants: async (): Promise<Merchant[]> => {
-    const res = await api.get('/merchants/my');
-    return res.data?.data ?? res.data ?? [];
+    const res: any = await api.get('/merchants/my');
+    return Array.isArray(res) ? res : (res?.data?.data ?? res?.data ?? []);
+  },
+  updateMerchant: async (merchantId: number, payload: Partial<Merchant>): Promise<Merchant> => {
+    const res: any = await api.put(`/merchants/${merchantId}`, payload);
+    return res?.data?.data ?? res?.data ?? res;
   },
   getWallet: async (merchantId: number): Promise<MerchantWallet> => {
     const res = await api.get(`/merchants/${merchantId}/wallet`);
