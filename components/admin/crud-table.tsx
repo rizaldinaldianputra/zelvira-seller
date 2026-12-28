@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import * as React from 'react';
+import * as React from "react";
 import {
   ColumnDef,
   flexRender,
@@ -9,19 +9,34 @@ import {
   getPaginationRowModel,
   SortingState,
   getSortedRowModel,
-} from '@tanstack/react-table';
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Edit, Eye, Trash2, ToggleRight, Search, Plus, History, FileSearch, Store, BellRing } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+} from "@tanstack/react-table";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Edit,
+  Eye,
+  Trash2,
+  ToggleRight,
+  Search,
+  Plus,
+  History,
+  FileSearch,
+  Store,
+  BellRing,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
-import { motion, AnimatePresence } from 'framer-motion';
-import { CrudTableProps } from '@/types/admin';
+} from "@/components/ui/select";
+import { motion, AnimatePresence } from "framer-motion";
+import { CrudTableProps } from "@/types/admin";
 
 export function CrudTable<TData, TValue>({
   columns,
@@ -39,64 +54,89 @@ export function CrudTable<TData, TValue>({
   isLoading = false,
 }: CrudTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([]);
-  const [globalFilter, setGlobalFilter] = React.useState('');
+  const [globalFilter, setGlobalFilter] = React.useState("");
 
   const tableColumns = React.useMemo(() => {
     if (!hasActions) return columns;
     return [
       ...columns,
       {
-        id: 'actions',
-        header: 'Actions',
+        id: "actions",
+        header: "Actions",
         cell: ({ row }: { row: any }) => {
           const item = row.original;
           return (
             <div className="flex items-center gap-1">
               {onView && (
                 <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                  <Button variant="ghost" size="icon" onClick={() => onView(item)} className="h-8 w-8 text-blue-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onView(item)}
+                    className="h-8 w-8 text-blue-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 rounded-xl"
+                  >
                     <Eye className="h-4 w-4" />
                   </Button>
                 </motion.div>
               )}
               {onEdit && (
                 <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                  <Button variant="ghost" size="icon" onClick={() => onEdit(item)} className="h-8 w-8 text-pink-500 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-900/20 rounded-xl">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onEdit(item)}
+                    className="h-8 w-8 text-pink-500 hover:text-pink-600 hover:bg-pink-50 dark:hover:bg-pink-900/20 rounded-xl"
+                  >
                     <Edit className="h-4 w-4" />
                   </Button>
                 </motion.div>
               )}
               {onToggleStatus && (
                 <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                  <Button variant="ghost" size="icon" onClick={() => onToggleStatus(item)} className="h-8 w-8 text-slate-500 hover:text-pink-500 hover:bg-pink-50 dark:hover:bg-pink-900/20 rounded-xl">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onToggleStatus(item)}
+                    className="h-8 w-8 text-slate-500 hover:text-pink-500 hover:bg-pink-50 dark:hover:bg-pink-900/20 rounded-xl"
+                  >
                     <ToggleRight className="h-4 w-4" />
                   </Button>
                 </motion.div>
               )}
               {onHistory && (
                 <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                  <Button variant="ghost" size="icon" onClick={() => onHistory(item)} className="h-8 w-8 text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onHistory(item)}
+                    className="h-8 w-8 text-slate-500 hover:text-slate-700 hover:bg-slate-100 dark:hover:bg-white/5 rounded-xl"
+                  >
                     <History className="h-4 w-4" />
                   </Button>
                 </motion.div>
               )}
-              {onPush && (
-                <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                  <Button variant="ghost" size="icon" onClick={() => onPush(item)} className="h-8 w-8 text-orange-500 hover:text-orange-600 hover:bg-orange-50 dark:hover:bg-orange-900/20 rounded-xl" title="Push to Marketplace">
-                    <Store className="h-4 w-4" />
-                  </Button>
-                </motion.div>
-              )}
+
               {onTestNotify && (
                 <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                  <Button variant="ghost" size="icon" onClick={() => onTestNotify(item)} className="h-8 w-8 text-purple-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-xl" title="Test Notification">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onTestNotify(item)}
+                    className="h-8 w-8 text-purple-500 hover:text-purple-600 hover:bg-purple-50 dark:hover:bg-purple-900/20 rounded-xl"
+                    title="Test Notification"
+                  >
                     <BellRing className="h-4 w-4" />
                   </Button>
                 </motion.div>
               )}
               {onDelete && (
                 <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-                  <Button variant="ghost" size="icon" onClick={() => onDelete(item)} className="h-8 w-8 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => onDelete(item)}
+                    className="h-8 w-8 text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl"
+                  >
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </motion.div>
@@ -106,7 +146,17 @@ export function CrudTable<TData, TValue>({
         },
       },
     ];
-  }, [columns, hasActions, onView, onEdit, onDelete, onToggleStatus, onHistory, onPush, onTestNotify]);
+  }, [
+    columns,
+    hasActions,
+    onView,
+    onEdit,
+    onDelete,
+    onToggleStatus,
+    onHistory,
+    onPush,
+    onTestNotify,
+  ]);
 
   const table = useReactTable({
     data,
@@ -134,7 +184,7 @@ export function CrudTable<TData, TValue>({
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <Input
               placeholder={`Search ${searchKey}...`}
-              value={globalFilter ?? ''}
+              value={globalFilter ?? ""}
               onChange={(e) => setGlobalFilter(e.target.value)}
               className="pl-9 bg-white dark:bg-slate-900 border-slate-200 dark:border-white/10 rounded-full text-slate-900 dark:text-white placeholder:text-slate-400 h-10"
             />
@@ -160,8 +210,13 @@ export function CrudTable<TData, TValue>({
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   {headerGroup.headers.map((header) => (
-                    <th key={header.id} className="h-11 px-4 align-middle font-black text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500">
-                      {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
+                    <th
+                      key={header.id}
+                      className="h-11 px-4 align-middle font-black text-[10px] uppercase tracking-widest text-slate-400 dark:text-slate-500"
+                    >
+                      {header.isPlaceholder
+                        ? null
+                        : flexRender(header.column.columnDef.header, header.getContext())}
                     </th>
                   ))}
                 </tr>
@@ -195,7 +250,10 @@ export function CrudTable<TData, TValue>({
                       className="hover:bg-slate-50/80 dark:hover:bg-white/4 transition-colors border-b border-slate-50 dark:border-white/5 group"
                     >
                       {row.getVisibleCells().map((cell) => (
-                        <td key={cell.id} className="p-4 align-middle text-slate-700 dark:text-slate-300">
+                        <td
+                          key={cell.id}
+                          className="p-4 align-middle text-slate-700 dark:text-slate-300"
+                        >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </td>
                       ))}
@@ -213,7 +271,9 @@ export function CrudTable<TData, TValue>({
                       <div className="w-16 h-16 bg-slate-50 dark:bg-white/5 rounded-2xl flex items-center justify-center">
                         <FileSearch className="h-8 w-8 text-slate-300 dark:text-slate-600" />
                       </div>
-                      <p className="font-bold text-slate-400 dark:text-slate-500">No records found</p>
+                      <p className="font-bold text-slate-400 dark:text-slate-500">
+                        No records found
+                      </p>
                       {onAdd && (
                         <button
                           onClick={onAdd}
@@ -236,8 +296,13 @@ export function CrudTable<TData, TValue>({
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-1 pt-2">
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-xs text-slate-400 dark:text-slate-500 font-semibold">
-              Showing <span className="text-slate-600 dark:text-slate-300 font-bold">{from}–{to}</span> of{' '}
-              <span className="text-slate-600 dark:text-slate-300 font-bold">{totalEntries}</span> entries
+              Showing{" "}
+              <span className="text-slate-600 dark:text-slate-300 font-bold">
+                {from}–{to}
+              </span>{" "}
+              of{" "}
+              <span className="text-slate-600 dark:text-slate-300 font-bold">{totalEntries}</span>{" "}
+              entries
             </p>
             <div className="flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
               <span className="font-medium">Per page:</span>
@@ -298,7 +363,11 @@ export function CrudTable<TData, TValue>({
                 </SelectTrigger>
                 <SelectContent side="top" className="max-h-48 min-w-20">
                   {Array.from({ length: table.getPageCount() || 1 }).map((_, idx) => (
-                    <SelectItem key={idx} value={String(idx)} className="text-xs font-semibold cursor-pointer">
+                    <SelectItem
+                      key={idx}
+                      value={String(idx)}
+                      className="text-xs font-semibold cursor-pointer"
+                    >
                       Page {idx + 1}
                     </SelectItem>
                   ))}
