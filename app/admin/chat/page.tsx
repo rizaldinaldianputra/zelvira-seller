@@ -77,7 +77,7 @@ export default function SellerChatPage() {
       webSocketFactory: () => new SockJS(`${wsBase}/ws-chat`),
       reconnectDelay: 5000,
       onConnect: () => {
-        client.subscribe(`/topic/chat/${activeRoom.roomId}`, (frame) => {
+        client.subscribe(`/topic/room/${activeRoom.roomId}`, (frame) => {
           try {
             const payload = JSON.parse(frame.body);
             setMessages((prev) => [...prev, payload]);
