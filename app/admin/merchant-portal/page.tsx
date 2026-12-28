@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { MerchantPortalService, Merchant, MerchantWallet } from '@/services/merchant.service';
 import { Badge } from '@/components/ui/badge';
-import { Store, MapPin, Wallet, Users, Package, ShoppingCart, ArrowRight } from 'lucide-react';
+import { Store, MapPin, Wallet, Users, Package, ShoppingCart, ArrowRight, Clock, AlertTriangle } from 'lucide-react';
 
 export default function MerchantPortalPage() {
   const [merchants, setMerchants] = useState<Merchant[]>([]);
@@ -37,6 +37,74 @@ export default function MerchantPortalPage() {
         <Store className="h-10 w-10 text-pink-600 mx-auto" />
         <h2 className="text-lg font-bold text-slate-900 dark:text-white">Belum Ada Toko Merchant</h2>
         <p className="text-sm text-slate-500">Akun Anda belum terhubung dengan merchant aktif.</p>
+      </div>
+    );
+  }
+
+  if (selected.status === 'PENDING_REVIEW') {
+    return (
+      <div className="max-w-2xl mx-auto py-8 space-y-6">
+        <div className="rounded-3xl border border-amber-200 dark:border-amber-900/50 bg-white dark:bg-slate-900 p-8 text-center space-y-4 shadow-sm">
+          <div className="mx-auto h-16 w-16 rounded-2xl bg-amber-50 dark:bg-amber-950/40 text-amber-500 flex items-center justify-center">
+            <Clock className="h-8 w-8" />
+          </div>
+          <Badge variant="secondary" className="bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400">
+            Menunggu Persetujuan Admin
+          </Badge>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
+            Pengajuan Toko &ldquo;{selected.name}&rdquo; Sedang Ditinjau
+          </h1>
+          <p className="text-sm text-slate-500 leading-relaxed max-w-lg mx-auto">
+            Terima kasih telah mendaftar di Zelvira Seller Center. Tim kami sedang memverifikasi data toko dan dokumen Anda. Estimasi proses persetujuan adalah{' '}
+            <span className="font-semibold text-slate-800 dark:text-slate-200">1x24 – 3x24 jam kerja</span>.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-4 border-t border-slate-100 dark:border-slate-800">
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-950 p-3.5">
+              <p className="text-[11px] text-slate-400">Kode Merchant</p>
+              <p className="text-sm font-mono font-semibold text-slate-800 dark:text-slate-200">{selected.code}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-950 p-3.5">
+              <p className="text-[11px] text-slate-400">Alamat Origin</p>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200 truncate">
+                {[selected.cityName, selected.provinceName].filter(Boolean).join(', ') || selected.addressLine || '-'}
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-950 p-3.5">
+              <p className="text-[11px] text-slate-400">PIC Toko</p>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                {selected.picName || '-'} {selected.picPhone ? `(${selected.picPhone})` : ''}
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-50 dark:bg-slate-950 p-3.5">
+              <p className="text-[11px] text-slate-400">Rekening Pencairan</p>
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-200">
+                {selected.bankName || '-'} {selected.accountNumber || ''}
+              </p>
+            </div>
+          </div>
+          <p className="text-xs text-slate-400 pt-2">
+            Fitur pengelolaan produk, pesanan, promosi, keuangan, dan tim akan terbuka otomatis setelah toko Anda disetujui.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (selected.status === 'REJECTED' || selected.status === 'SUSPENDED') {
+    return (
+      <div className="max-w-xl mx-auto py-8">
+        <div className="rounded-3xl border border-red-200 dark:border-red-900/50 bg-white dark:bg-slate-900 p-8 text-center space-y-4 shadow-sm">
+          <div className="mx-auto h-14 w-14 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-500 flex items-center justify-center">
+            <AlertTriangle className="h-7 w-7" />
+          </div>
+          <Badge variant="destructive">{selected.status}</Badge>
+          <h1 className="text-xl font-bold text-slate-900 dark:text-white">
+            {selected.status === 'REJECTED' ? 'Pengajuan Toko Ditolak' : 'Toko Sedang Disuspend'}
+          </h1>
+          <p className="text-sm text-slate-500">
+            {selected.rejectionReason || 'Silakan hubungi tim dukungan Zelvira untuk informasi lebih lanjut.'}
+          </p>
+        </div>
       </div>
     );
   }

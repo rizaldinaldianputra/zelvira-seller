@@ -5,6 +5,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminHeader from '@/components/admin/AdminHeader';
 import RouteProgressBar from '@/components/admin/RouteProgressBar';
+import { MerchantPortalService } from '@/services/merchant.service';
 import { cn } from '@/lib/utils';
 
 /**
@@ -64,7 +65,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           u?.role === 'ROLE_ADMIN' ||
           u?.systemRole?.name === 'MERCHANT' ||
           u?.systemRole?.name === 'ADMIN';
-        setNotSeller(!hasAccess);
+        if (hasAccess) {
+          setNotSeller(false);
+        } else {
+          // Allow newly registered merchants (PENDING_REVIEW) to enter and see waiting approval dashboard
+          MerchantPortalService.getMyMerchants()
+            .then((list) => setNotSeller(!list || list.length === 0))
+            .catch(() => setNotSeller(true));
+        }
       }
     } catch {
       setNotSeller(false);
