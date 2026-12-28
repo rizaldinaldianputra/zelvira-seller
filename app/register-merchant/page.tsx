@@ -1,11 +1,82 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from 'react';
 import Link from "next/link";
 import { apiClient as api } from "@/services/api.client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CheckCircle2, ArrowRight, Upload, FileCheck2, ShieldCheck } from "lucide-react";
+
+const extractList = (res: any): any[] =>
+  Array.isArray(res) ? res : Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.data) ? res.data.data : [];
+
+function SearchableSelect({
+  placeholder,
+  options,
+  value,
+  disabled,
+  onSelect,
+}: {
+  placeholder: string;
+  options: any[];
+  value: string;
+  disabled?: boolean;
+  onSelect: (item: any) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const selected = options.find((o) => String(o.id) === String(value));
+  const filtered = options.filter((o) =>
+    (o.name || '').toLowerCase().includes(query.trim().toLowerCase())
+  );
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setOpen((v) => !v)}
+        className="w-full h-10 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 px-3 text-sm text-left flex items-center justify-between disabled:opacity-50"
+      >
+        <span className={selected ? 'text-slate-900 dark:text-white truncate' : 'text-slate-400 truncate'}>
+          {selected ? selected.name : placeholder}
+        </span>
+        <span className="text-xs text-slate-400 ml-2">▼</span>
+      </button>
+      {open && !disabled && (
+        <div className="absolute z-40 mt-1 w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-lg p-2 space-y-1.5">
+          <Input
+            autoFocus
+            placeholder="Cari..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-8 text-xs"
+          />
+          <div className="max-h-48 overflow-y-auto space-y-0.5">
+            {filtered.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-3">Tidak ditemukan</p>
+            ) : (
+              filtered.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    onSelect(opt);
+                    setOpen(false);
+                    setQuery('');
+                  }}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs hover:bg-pink-50 dark:hover:bg-pink-900/20 text-slate-700 dark:text-slate-200"
+                >
+                  {opt.name}
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function RegisterMerchantPage() {
   const [form, setForm] = useState({
@@ -14,8 +85,11 @@ export default function RegisterMerchantPage() {
     picName: "",
     picPhone: "",
     addressLine: "",
+    provinceId: "",
     provinceName: "",
+    cityId: "",
     cityName: "",
+    districtId: "",
     districtName: "",
     postalCode: "",
     bankName: "",
@@ -26,6 +100,58 @@ export default function RegisterMerchantPage() {
     nibUrl: "",
   });
   const [uploadingField, setUploadingField] = useState<string | null>(null);
+  const [provinces, setProvinces] = useState<any[]>([]);
+  const [cities, setCities] = useState<any[]>([]);
+  const [districts, setDistricts] = useState<any[]>([]);
+
+  useEffect(() => {
+    api.get('/v1/locations/provinces').then((res: any) => {
+      setProvinces(extractList(res));
+    }).catch(() => {});
+  }, []);
+
+  const handleProvinceSelect = async (found: any) => {
+    const id = String(found.id);
+    setForm((prev) => ({
+      ...prev,
+      provinceId: id,
+      provinceName: found?.name || '',
+      cityId: '',
+      cityName: '',
+      districtId: '',
+      districtName: '',
+    }));
+    setCities([]);
+    setDistricts([]);
+    if (id) {
+      const res: any = await api.get(`/v1/locations/cities/${id}`).catch(() => null);
+      setCities(extractList(res));
+    }
+  };
+
+  const handleCitySelect = async (found: any) => {
+    const id = String(found.id);
+    setForm((prev) => ({
+      ...prev,
+      cityId: id,
+      cityName: found?.name || '',
+      districtId: '',
+      districtName: '',
+    }));
+    setDistricts([]);
+    if (id) {
+      const res: any = await api.get(`/v1/locations/districts/${id}`).catch(() => null);
+      setDistricts(extractList(res));
+    }
+  };
+
+  const handleDistrictSelect = (found: any) => {
+    setForm((prev) => ({
+      ...prev,
+      districtId: String(found.id),
+      districtName: found?.name || '',
+    }));
+  };
   const [agreedPrivacy, setAgreedPrivacy] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -83,8 +209,11 @@ export default function RegisterMerchantPage() {
           picName: form.picName,
           picPhone: form.picPhone,
           addressLine: form.addressLine,
+          provinceId: form.provinceId ? Number(form.provinceId) : undefined,
           provinceName: form.provinceName,
+          cityId: form.cityId ? Number(form.cityId) : undefined,
           cityName: form.cityName,
+          districtId: form.districtId ? Number(form.districtId) : undefined,
           districtName: form.districtName,
           postalCode: form.postalCode,
           bankName: form.bankName,
@@ -204,25 +333,25 @@ export default function RegisterMerchantPage() {
               onChange={handleChange}
             />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Input
-                name="provinceName"
-                placeholder="Provinsi *"
-                required
-                value={form.provinceName}
-                onChange={handleChange}
+              <SearchableSelect
+                placeholder="Pilih Provinsi *"
+                options={provinces}
+                value={form.provinceId}
+                onSelect={handleProvinceSelect}
               />
-              <Input
-                name="cityName"
-                placeholder="Kota / Kabupaten *"
-                required
-                value={form.cityName}
-                onChange={handleChange}
+              <SearchableSelect
+                placeholder="Pilih Kota / Kabupaten *"
+                options={cities}
+                value={form.cityId}
+                disabled={!form.provinceId}
+                onSelect={handleCitySelect}
               />
-              <Input
-                name="districtName"
-                placeholder="Kecamatan"
-                value={form.districtName}
-                onChange={handleChange}
+              <SearchableSelect
+                placeholder="Pilih Kecamatan"
+                options={districts}
+                value={form.districtId}
+                disabled={!form.cityId}
+                onSelect={handleDistrictSelect}
               />
               <Input
                 name="postalCode"
