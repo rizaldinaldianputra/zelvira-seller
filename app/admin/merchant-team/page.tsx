@@ -144,9 +144,11 @@ export default function MerchantTeamPage() {
           />
           <Input
             type="password"
-            placeholder="Password (min. 6, staff baru)"
+            placeholder="Password Login Staff (min. 6) *"
+            minLength={6}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
+            required
           />
           <select
             value={role}
