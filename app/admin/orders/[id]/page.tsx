@@ -33,7 +33,15 @@ interface PageProps {
 export default function OrderDetailsPage({ params }: PageProps) {
   const resolvedParams = use(params);
   const router = useRouter();
-  const { order, isLoading, currentStatus } = useOrderDetail();
+  const {
+    order,
+    isLoading,
+    currentStatus,
+    trackingNumber,
+    setTrackingNumber,
+    handleUpdateStatus,
+    handleShipOrder,
+  } = useOrderDetail();
 
   // Print mode: null | 'invoice' | 'shipping-label'
   const [printMode, setPrintMode] = useState<'invoice' | 'shipping-label' | null>(null);
@@ -118,7 +126,7 @@ export default function OrderDetailsPage({ params }: PageProps) {
             </div>
           </div>
 
-          {/* Action Buttons: ONLY Print Invoice & Print Label Kurir */}
+          {/* Action Buttons: Print Invoice & Print Label Kurir */}
           <div className="flex items-center gap-2.5">
             <Button
               onClick={() => handlePrint('shipping-label')}
@@ -138,6 +146,82 @@ export default function OrderDetailsPage({ params }: PageProps) {
             </Button>
           </div>
         </div>
+
+        {/* Seller Order Action Panel */}
+        {(order.status === 'PENDING' || order.status === 'PAID' || order.status === 'PROCESSING' || order.status === 'DELIVERING') && (
+          <div className="bg-white dark:bg-slate-900/90 rounded-3xl border border-pink-200/70 dark:border-pink-900/40 p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div>
+              <p className="text-xs font-black uppercase tracking-wider text-pink-600">
+                Tindakan Pesanan Seller
+              </p>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {order.status === 'PENDING' || order.status === 'PAID'
+                  ? 'Terima pesanan untuk mulai mengemas dan memproses pengiriman.'
+                  : order.status === 'PROCESSING'
+                    ? 'Masukkan nomor resi kurir lalu kirim pesanan ke pelanggan.'
+                    : 'Pesanan sedang dikirim. Tandai selesai jika pelanggan sudah menerima.'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {(order.status === 'PENDING' || order.status === 'PAID') && (
+                <>
+                  <Button
+                    onClick={() => handleUpdateStatus('PROCESSING')}
+                    className="rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs h-10 px-5 gap-2"
+                  >
+                    <CheckCircle2 className="h-4 w-4" />
+                    Terima & Proses Pesanan
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleUpdateStatus('CANCELLED')}
+                    className="rounded-2xl border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/30 font-bold text-xs h-10 px-4 gap-1.5"
+                  >
+                    <XCircle className="h-4 w-4" />
+                    Tolak / Batalkan
+                  </Button>
+                </>
+              )}
+
+              {order.status === 'PROCESSING' && (
+                <>
+                  <input
+                    type="text"
+                    placeholder="Masukkan nomor resi..."
+                    value={trackingNumber}
+                    onChange={(e) => setTrackingNumber(e.target.value)}
+                    className="h-10 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 text-xs font-medium outline-none focus:border-pink-500 w-52"
+                  />
+                  <Button
+                    onClick={handleShipOrder}
+                    className="rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs h-10 px-5 gap-2"
+                  >
+                    <Truck className="h-4 w-4" />
+                    Kirim Pesanan
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => handleUpdateStatus('CANCELLED')}
+                    className="rounded-2xl border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/30 font-bold text-xs h-10 px-4"
+                  >
+                    Batalkan
+                  </Button>
+                </>
+              )}
+
+              {order.status === 'DELIVERING' && (
+                <Button
+                  onClick={() => handleUpdateStatus('COMPLETED')}
+                  className="rounded-2xl bg-pink-600 hover:bg-pink-500 text-white font-bold text-xs h-10 px-5 gap-2"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Tandai Selesai
+                </Button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* 2-Column Info Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
