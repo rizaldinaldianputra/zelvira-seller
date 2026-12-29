@@ -34,8 +34,10 @@ export default function SellerChatPage() {
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState('');
   const [loadingRooms, setLoadingRooms] = useState(true);
+  const [customerOnline, setCustomerOnline] = useState(false);
   const stompRef = useRef<Client | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const lastEchoRef = useRef<number>(0);
 
   useEffect(() => {
     MerchantPortalService.getMyMerchants().then((list) => {
@@ -69,6 +71,8 @@ export default function SellerChatPage() {
 
   useEffect(() => {
     if (!activeRoom) return;
+    setCustomerOnline(false);
+
     api
       .get(`/v1/chat/${activeRoom.roomId}/history`)
       .then((res: any) => {
@@ -76,6 +80,19 @@ export default function SellerChatPage() {
         setMessages(Array.isArray(list) ? list : []);
       })
       .catch(() => setMessages([]));
+
+    const publishPresence = (client: Client, type: 'JOIN' | 'LEAVE') => {
+      if (!client.connected) return;
+      client.publish({
+        destination: `/app/chat/${activeRoom.roomId}/sendMessage`,
+        body: JSON.stringify({
+          roomId: activeRoom.roomId,
+          senderId: merchant?.name || 'Seller',
+          senderRole: 'CS',
+          type,
+        }),
+      });
+    };
 
     const wsBase = getApiBaseUrl().replace(/\/api\/?$/, '');
     const client = new Client({
@@ -85,19 +102,47 @@ export default function SellerChatPage() {
         client.subscribe(`/topic/room/${activeRoom.roomId}`, (frame) => {
           try {
             const payload = JSON.parse(frame.body);
+            const role = String(payload?.senderRole || '').toUpperCase();
+            const isPeer = role === 'USER' || role === 'CUSTOMER';
+
+            if (payload?.type === 'JOIN') {
+              if (isPeer) {
+                setCustomerOnline(true);
+                const now = Date.now();
+                if (now - lastEchoRef.current > 2000) {
+                  lastEchoRef.current = now;
+                  publishPresence(client, 'JOIN');
+                }
+              }
+              return;
+            }
+            if (payload?.type === 'LEAVE') {
+              if (isPeer) setCustomerOnline(false);
+              return;
+            }
+            if (payload?.type === 'TYPING' || payload?.type === 'MODE_CHANGE') {
+              return;
+            }
+            if (isPeer) setCustomerOnline(true);
             setMessages((prev) => [...prev, payload]);
           } catch {}
         });
+        publishPresence(client, 'JOIN');
       },
     });
     client.activate();
     stompRef.current = client;
 
+    const handleBeforeUnload = () => publishPresence(client, 'LEAVE');
+    window.addEventListener('beforeunload', handleBeforeUnload);
+
     return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      publishPresence(client, 'LEAVE');
       client.deactivate();
       stompRef.current = null;
     };
-  }, [activeRoom?.roomId]);
+  }, [activeRoom?.roomId, merchant?.name]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -181,7 +226,23 @@ export default function SellerChatPage() {
           ) : (
             <>
               <div className="border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
-                <p className="font-bold text-sm text-slate-900 dark:text-white">{activeRoom.customerName}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-bold text-sm text-slate-900 dark:text-white">{activeRoom.customerName}</p>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      customerOnline
+                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
+                        : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        customerOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                      }`}
+                    />
+                    {customerOnline ? 'Online' : 'Offline'}
+                  </span>
+                </div>
                 <p className="text-xs text-slate-500">{activeRoom.customerEmail || activeRoom.roomId}</p>
               </div>
               <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50 dark:bg-slate-950/50">
