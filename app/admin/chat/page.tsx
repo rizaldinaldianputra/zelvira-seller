@@ -39,6 +39,15 @@ function isImageUrl(url: string) {
   return /\.(jpeg|jpg|gif|png|webp)(\?.*)?$/i.test(url);
 }
 
+function parseProductCard(content?: string) {
+  if (!content || !content.startsWith('📦 Tanya Produk:')) return null;
+  const lines = content.split('\n').map((l) => l.trim()).filter(Boolean);
+  const name = lines[1] || '';
+  const priceLine = lines.find((l) => l.startsWith('Harga:'))?.replace(/^Harga:\s*/, '') || '';
+  const linkLine = lines.find((l) => l.startsWith('Link:'))?.replace(/^Link:\s*/, '') || '';
+  return { name, price: priceLine, link: linkLine };
+}
+
 function validateMedia(file: File): Promise<string | null> {
   if (file.type.startsWith('image/')) {
     if (file.size > MAX_IMAGE_BYTES) return Promise.resolve('Ukuran foto maksimal 10 MB.');
@@ -371,6 +380,43 @@ export default function SellerChatPage() {
               <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/70 dark:bg-slate-950/50">
                 {messages.map((m, idx) => {
                   const isSeller = m.senderRole === 'CS' || m.senderRole === 'ADMIN' || m.senderRole === 'SELLER';
+                  const productCard = parseProductCard(m.content);
+                  if (productCard) {
+                    return (
+                      <div key={m.id ?? idx} className={`flex ${isSeller ? 'justify-end' : 'justify-start'}`}>
+                        <div className="w-64 rounded-2xl overflow-hidden bg-white dark:bg-slate-800 border border-pink-200/80 dark:border-pink-900/40 shadow-sm">
+                          {m.attachmentUrl && (
+                            <img
+                              src={m.attachmentUrl}
+                              alt={productCard.name}
+                              className="h-36 w-full object-cover bg-slate-100"
+                            />
+                          )}
+                          <div className="p-3 space-y-1">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-pink-600">
+                              Produk Ditanyakan
+                            </p>
+                            <p className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
+                              {productCard.name}
+                            </p>
+                            {productCard.price && (
+                              <p className="text-sm font-extrabold text-pink-600">{productCard.price}</p>
+                            )}
+                            {productCard.link && (
+                              <a
+                                href={productCard.link}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-block mt-1 text-[11px] font-semibold text-pink-600 hover:underline"
+                              >
+                                Lihat Produk →
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  }
                   return (
                     <div key={m.id ?? idx} className={`flex ${isSeller ? 'justify-end' : 'justify-start'}`}>
                       <div
