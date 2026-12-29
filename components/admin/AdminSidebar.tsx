@@ -61,8 +61,7 @@ export const NAV_GROUPS = [
   {
     title: "Pesanan",
     items: [
-      { name: "Order Tasks", href: "/admin/orders/tasks", icon: ClipboardCheck, menuKey: "order_tasks" },
-      { name: "Semua Pesanan", href: "/admin/orders", icon: ShoppingCart, menuKey: "orders" },
+      { name: "Pesanan", href: "/admin/orders", icon: ShoppingCart, menuKey: "orders" },
     ],
   },
   {
@@ -150,7 +149,6 @@ export default function AdminSidebar({
     "merchant_portal",
     "store_settings",
     "notifications",
-    "order_tasks",
     "orders",
     "products",
     "purchase_orders",
