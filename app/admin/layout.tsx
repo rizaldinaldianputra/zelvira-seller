@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { Clock, AlertTriangle, LogOut, Store } from "lucide-react";
+import { Clock, AlertTriangle, LogOut, Store, Mail, ShieldAlert } from "lucide-react";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminHeader from "@/components/admin/AdminHeader";
 import RouteProgressBar from "@/components/admin/RouteProgressBar";
@@ -172,43 +172,87 @@ export default function AdminLayout({
               merchant={lockedMerchant}
               onSuccess={(updated) => setLockedMerchant(updated)}
             />
+          ) : !isPending ? (
+            <div className="max-w-lg w-full rounded-3xl border border-rose-200/80 bg-white overflow-hidden shadow-xl shadow-rose-100/60">
+              <div className="h-2 bg-linear-to-r from-rose-600 via-red-500 to-orange-500" />
+              <div className="p-8 space-y-6 text-center">
+                <div className="mx-auto h-16 w-16 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shadow-sm">
+                  <ShieldAlert className="h-8 w-8" />
+                </div>
+
+                <div className="space-y-2">
+                  <span className="inline-block rounded-full bg-rose-100 text-rose-700 px-3 py-1 text-[11px] font-bold uppercase tracking-wider">
+                    Akun Toko Disuspend
+                  </span>
+                  <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+                    Toko Sedang Disuspend
+                  </h1>
+                  <p className="text-sm text-slate-500 leading-relaxed">
+                    Akses toko <strong className="text-slate-800">{lockedMerchant.name}</strong> sementara
+                    dinonaktifkan. Produk dan etalase toko Anda tidak ditampilkan ke pembeli selama masa suspend.
+                  </p>
+                </div>
+
+                {lockedMerchant.rejectionReason && (
+                  <div className="rounded-2xl border border-rose-200/70 bg-rose-50/70 p-4 text-left space-y-1">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-rose-600">
+                      Alasan Suspend
+                    </p>
+                    <p className="text-sm text-rose-900 font-medium leading-relaxed">
+                      {lockedMerchant.rejectionReason}
+                    </p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                  <div className="rounded-xl bg-slate-50 border border-slate-100 p-3.5">
+                    <p className="text-[11px] text-slate-400">Kode Merchant</p>
+                    <p className="text-sm font-mono font-bold text-slate-800 mt-0.5">{lockedMerchant.code}</p>
+                  </div>
+                  <div className="rounded-xl bg-slate-50 border border-slate-100 p-3.5">
+                    <p className="text-[11px] text-slate-400">Alamat Origin</p>
+                    <p className="text-sm font-semibold text-slate-800 truncate mt-0.5">
+                      {[lockedMerchant.cityName, lockedMerchant.provinceName].filter(Boolean).join(", ") ||
+                        lockedMerchant.addressLine ||
+                        "-"}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-5 space-y-3">
+                  <p className="text-xs font-medium text-slate-600">
+                    Butuh bantuan atau ingin mengajukan peninjauan ulang (banding)? Hubungi tim support kami:
+                  </p>
+                  <a
+                    href={`mailto:support@zelvira.co.id?subject=${encodeURIComponent(`Banding Suspend Toko - ${lockedMerchant.name} (${lockedMerchant.code})`)}`}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-slate-800 px-5 py-3 text-sm font-bold text-white shadow-sm transition"
+                  >
+                    <Mail className="h-4 w-4" />
+                    support@zelvira.co.id
+                  </a>
+                </div>
+              </div>
+            </div>
           ) : (
             <div className="max-w-xl w-full rounded-3xl border border-slate-200 bg-white p-8 text-center space-y-5 shadow-sm">
             <div
-              className={cn(
-                "mx-auto h-16 w-16 rounded-2xl flex items-center justify-center",
-                isPending ? "bg-amber-50 text-amber-500" : "bg-red-50 text-red-500"
-              )}
+              className="mx-auto h-16 w-16 rounded-2xl flex items-center justify-center bg-amber-50 text-amber-500"
             >
-              {isPending ? <Clock className="h-8 w-8" /> : <AlertTriangle className="h-8 w-8" />}
+              <Clock className="h-8 w-8" />
             </div>
             <span
-              className={cn(
-                "inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider",
-                isPending ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-700"
-              )}
+              className="inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider bg-amber-100 text-amber-700"
             >
-              {isPending ? "Menunggu Persetujuan Admin" : lockedMerchant.status}
+              Menunggu Persetujuan Admin
             </span>
             <h1 className="text-2xl font-bold text-slate-900">
-              {isPending
-                ? `Toko "${lockedMerchant.name}" Sedang Ditinjau`
-                : lockedMerchant.status === "REJECTED"
-                  ? "Pengajuan Toko Ditolak"
-                  : "Toko Sedang Disuspend"}
+              {`Toko "${lockedMerchant.name}" Sedang Ditinjau`}
             </h1>
             <p className="text-sm text-slate-500 leading-relaxed">
-              {isPending ? (
-                <>
-                  Terima kasih telah mendaftar di Zelvira Seller Center. Tim kami sedang memverifikasi
-                  data dan dokumen Anda. Estimasi proses persetujuan adalah{" "}
-                  <strong className="text-slate-800">1x24 – 3x24 jam kerja</strong>. Seluruh fitur
-                  toko terkunci dan akan terbuka otomatis setelah disetujui admin.
-                </>
-              ) : (
-                lockedMerchant.rejectionReason ||
-                "Silakan hubungi tim dukungan Zelvira untuk informasi lebih lanjut."
-              )}
+              Terima kasih telah mendaftar di Zelvira Seller Center. Tim kami sedang memverifikasi
+              data dan dokumen Anda. Estimasi proses persetujuan adalah{" "}
+              <strong className="text-slate-800">1x24 – 3x24 jam kerja</strong>. Seluruh fitur
+              toko terkunci dan akan terbuka otomatis setelah disetujui admin.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-4 border-t border-slate-100">
               <div className="rounded-xl bg-slate-50 p-3.5">
