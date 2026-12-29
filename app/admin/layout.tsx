@@ -7,6 +7,7 @@ import { Clock, AlertTriangle, LogOut, Store } from "lucide-react";
 import AdminSidebar from "@/components/admin/AdminSidebar";
 import AdminHeader from "@/components/admin/AdminHeader";
 import RouteProgressBar from "@/components/admin/RouteProgressBar";
+import { MerchantResubmitForm } from "@/components/admin/MerchantResubmitForm";
 import { MerchantPortalService, Merchant } from "@/services/merchant.service";
 import { authService } from "@/services/auth.service";
 import { cn } from "@/lib/utils";
@@ -152,6 +153,7 @@ export default function AdminLayout({
 
   if (lockedMerchant) {
     const isPending = lockedMerchant.status === "PENDING_REVIEW";
+    const isRejected = lockedMerchant.status === "REJECTED";
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col">
         <header className="h-16 border-b border-slate-200 bg-white px-6 flex items-center justify-between">
@@ -165,7 +167,13 @@ export default function AdminLayout({
           </button>
         </header>
         <main className="flex-1 flex items-center justify-center p-6">
-          <div className="max-w-xl w-full rounded-3xl border border-slate-200 bg-white p-8 text-center space-y-5 shadow-sm">
+          {isRejected ? (
+            <MerchantResubmitForm
+              merchant={lockedMerchant}
+              onSuccess={(updated) => setLockedMerchant(updated)}
+            />
+          ) : (
+            <div className="max-w-xl w-full rounded-3xl border border-slate-200 bg-white p-8 text-center space-y-5 shadow-sm">
             <div
               className={cn(
                 "mx-auto h-16 w-16 rounded-2xl flex items-center justify-center",
@@ -217,6 +225,7 @@ export default function AdminLayout({
               </div>
             </div>
           </div>
+          )}
         </main>
       </div>
     );
