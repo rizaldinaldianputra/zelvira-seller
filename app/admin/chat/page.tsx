@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { apiClient as api, getApiBaseUrl } from '@/services/api.client';
 import { MerchantPortalService, Merchant } from '@/services/merchant.service';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { MessageCircle, Send, RefreshCw } from 'lucide-react';
+import { MessageCircle, Send, RefreshCw, Search, Paperclip, X, AlertCircle, Loader2 } from 'lucide-react';
 
 interface ChatRoomItem {
   id: number;
@@ -24,15 +24,55 @@ interface ChatMsg {
   senderId?: string;
   senderRole?: string;
   content: string;
+  attachmentUrl?: string;
   createdAt?: string;
+}
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_VIDEO_SECONDS = 60; // 1 minute
+
+function isVideoUrl(url: string) {
+  return /\.(mp4|webm|mov|m4v|ogg)(\?.*)?$/i.test(url);
+}
+
+function isImageUrl(url: string) {
+  return /\.(jpeg|jpg|gif|png|webp)(\?.*)?$/i.test(url);
+}
+
+function validateMedia(file: File): Promise<string | null> {
+  if (file.type.startsWith('image/')) {
+    if (file.size > MAX_IMAGE_BYTES) return Promise.resolve('Ukuran foto maksimal 10 MB.');
+    return Promise.resolve(null);
+  }
+  if (file.type.startsWith('video/')) {
+    return new Promise((resolve) => {
+      const video = document.createElement('video');
+      const objUrl = URL.createObjectURL(file);
+      video.preload = 'metadata';
+      video.onloadedmetadata = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve(video.duration > MAX_VIDEO_SECONDS ? 'Durasi video maksimal 1 menit (60 detik).' : null);
+      };
+      video.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve('File video tidak dapat dibaca.');
+      };
+      video.src = objUrl;
+    });
+  }
+  return Promise.resolve('Hanya foto (max 10 MB) atau video (max 1 menit) yang didukung.');
 }
 
 export default function SellerChatPage() {
   const [merchant, setMerchant] = useState<Merchant | null>(null);
   const [rooms, setRooms] = useState<ChatRoomItem[]>([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [activeRoom, setActiveRoom] = useState<ChatRoomItem | null>(null);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [draft, setDraft] = useState('');
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [attachmentError, setAttachmentError] = useState('');
+  const [uploading, setUploading] = useState(false);
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [customerOnline, setCustomerOnline] = useState(false);
   const stompRef = useRef<Client | null>(null);
@@ -48,9 +88,7 @@ export default function SellerChatPage() {
   const loadRooms = async (merchantId: number) => {
     setLoadingRooms(true);
     try {
-      const res: any = await api.get('/v1/chat/rooms', {
-        params: { merchantId },
-      });
+      const res: any = await api.get('/v1/chat/rooms', { params: { merchantId } });
       const list = Array.isArray(res) ? res : res?.data?.data ?? res?.data ?? [];
       const arr = Array.isArray(list) ? list : [];
       setRooms(arr);
@@ -148,17 +186,61 @@ export default function SellerChatPage() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
-  const handleSend = (e: React.FormEvent) => {
+  const filteredRooms = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase();
+    if (!q) return rooms;
+    return rooms.filter(
+      (r) =>
+        (r.customerName || '').toLowerCase().includes(q) ||
+        (r.customerEmail || '').toLowerCase().includes(q) ||
+        (r.roomId || '').toLowerCase().includes(q)
+    );
+  }, [rooms, searchTerm]);
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setAttachmentError('');
+    const err = await validateMedia(file);
+    if (err) {
+      setAttachmentError(err);
+      return;
+    }
+    setAttachment(file);
+  };
+
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim() || !activeRoom) return;
-    const content = draft.trim();
+    if ((!draft.trim() && !attachment) || !activeRoom || uploading) return;
+
+    let attachmentUrl: string | undefined;
+    if (attachment) {
+      setUploading(true);
+      setAttachmentError('');
+      try {
+        const fd = new FormData();
+        fd.append('file', attachment);
+        const res: any = await api.post('/v1/upload', fd);
+        attachmentUrl = res?.url ?? res?.data?.url ?? res?.data ?? res?.path;
+      } catch (err: any) {
+        setAttachmentError(err?.message || 'Gagal mengunggah lampiran.');
+        setUploading(false);
+        return;
+      } finally {
+        setUploading(false);
+      }
+    }
+
     const payload = {
       roomId: activeRoom.roomId,
       senderId: merchant?.name || 'Seller',
       senderRole: 'CS',
-      content,
+      content: draft.trim(),
+      attachmentUrl,
       type: 'CHAT',
     };
+
     if (stompRef.current?.connected) {
       stompRef.current.publish({
         destination: `/app/chat/${activeRoom.roomId}/sendMessage`,
@@ -168,111 +250,202 @@ export default function SellerChatPage() {
       setMessages((prev) => [...prev, payload]);
     }
     setDraft('');
+    setAttachment(null);
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <MessageCircle className="h-6 w-6 text-pink-600" /> Chat Pelanggan
-          </h1>
-          <p className="text-sm text-slate-500">
-            Pesan masuk khusus untuk toko {merchant?.name || 'Anda'}
-          </p>
+    <div className="flex flex-col h-[calc(100dvh-96px)] w-full min-h-[540px] gap-3">
+      <div className="shrink-0 flex items-center justify-between px-1">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-2xl bg-pink-500/10 flex items-center justify-center text-pink-600">
+            <MessageCircle className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-tight">
+              Chat Pelanggan
+            </h1>
+            <p className="text-xs text-slate-500">
+              Pesan toko {merchant?.name || 'Anda'} • Foto max 10 MB • Video max 1 menit
+            </p>
+          </div>
         </div>
-        <Button variant="outline" size="sm" onClick={() => merchant?.id && loadRooms(merchant.id)}>
-          <RefreshCw className="h-4 w-4 mr-1.5" /> Refresh
+        <Button variant="outline" size="sm" onClick={() => merchant?.id && loadRooms(merchant.id)} className="rounded-xl">
+          <RefreshCw className="h-3.5 w-3.5 mr-1.5" /> Refresh
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[320px_minmax(0,1fr)] gap-4 min-h-[65vh]">
+      <div className="flex-1 min-h-0 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden flex">
         {/* Room List */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 space-y-2 overflow-y-auto max-h-[70vh]">
-          {loadingRooms ? (
-            <p className="text-xs text-slate-400 text-center py-8">Memuat percakapan...</p>
-          ) : rooms.length === 0 ? (
-            <p className="text-xs text-slate-400 text-center py-8">
-              Belum ada pesan pelanggan untuk toko ini.
-            </p>
-          ) : (
-            rooms.map((r) => (
-              <button
-                key={r.roomId}
-                type="button"
-                onClick={() => setActiveRoom(r)}
-                className={`w-full text-left p-3 rounded-xl transition border ${
-                  activeRoom?.roomId === r.roomId
-                    ? 'bg-pink-50 border-pink-200 dark:bg-pink-950/30 dark:border-pink-900'
-                    : 'border-transparent hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <p className="font-semibold text-sm text-slate-900 dark:text-white truncate">
-                  {r.customerName}
-                </p>
-                <p className="text-xs text-slate-500 truncate mt-0.5">{r.lastMessage}</p>
-              </button>
-            ))
-          )}
+        <div className="w-72 sm:w-80 lg:w-96 shrink-0 border-r border-slate-200 dark:border-slate-800 flex flex-col bg-slate-50/50 dark:bg-slate-950/30 min-h-0">
+          <div className="p-3 border-b border-slate-200 dark:border-slate-800 shrink-0">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
+                placeholder="Cari pelanggan..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-9 h-9 text-xs rounded-xl bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700"
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-1">
+            {loadingRooms ? (
+              <p className="text-xs text-slate-400 text-center py-8">Memuat percakapan...</p>
+            ) : filteredRooms.length === 0 ? (
+              <p className="text-xs text-slate-400 text-center py-8">
+                Belum ada pesan pelanggan untuk toko ini.
+              </p>
+            ) : (
+              filteredRooms.map((r) => {
+                const active = activeRoom?.roomId === r.roomId;
+                return (
+                  <button
+                    key={r.roomId}
+                    type="button"
+                    onClick={() => setActiveRoom(r)}
+                    className={`w-full text-left p-3 rounded-xl transition border ${
+                      active
+                        ? 'bg-pink-50 border-pink-200 dark:bg-pink-950/30 dark:border-pink-900'
+                        : 'border-transparent hover:bg-white dark:hover:bg-slate-800/70'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      {r.customerAvatar ? (
+                        <img src={r.customerAvatar} alt={r.customerName} className="h-10 w-10 rounded-full object-cover shrink-0 border border-slate-200" />
+                      ) : (
+                        <div className={`h-10 w-10 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${active ? 'bg-pink-600 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`}>
+                          {(r.customerName || 'C').substring(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between">
+                          <p className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
+                            {r.customerName}
+                          </p>
+                          <span className="text-[10px] text-slate-400 shrink-0 ml-1">
+                            {r.updatedAt ? new Date(r.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 truncate mt-0.5">{r.lastMessage}</p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })
+            )}
+          </div>
         </div>
 
         {/* Chat Area */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col overflow-hidden max-h-[70vh]">
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col">
           {!activeRoom ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-slate-400">
-              <MessageCircle className="h-10 w-10 mb-2 opacity-40" />
-              <p className="text-sm">Pilih percakapan di sebelah kiri untuk membalas pelanggan.</p>
+              <MessageCircle className="h-10 w-10 mb-2 opacity-30" />
+              <p className="text-sm font-medium">Pilih percakapan di sebelah kiri untuk membalas pelanggan.</p>
             </div>
           ) : (
             <>
-              <div className="border-b border-slate-200 dark:border-slate-800 px-5 py-3.5">
-                <div className="flex items-center gap-2">
-                  <p className="font-bold text-sm text-slate-900 dark:text-white">{activeRoom.customerName}</p>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                      customerOnline
-                        ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
-                        : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
-                    }`}
-                  >
+              <div className="shrink-0 border-b border-slate-200 dark:border-slate-800 px-5 py-3.5 flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{activeRoom.customerName}</p>
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        customerOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        customerOnline
+                          ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
+                          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400'
                       }`}
-                    />
-                    {customerOnline ? 'Online' : 'Offline'}
-                  </span>
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${customerOnline ? 'bg-emerald-500 animate-pulse' : 'bg-slate-400'}`} />
+                      {customerOnline ? 'Online' : 'Offline'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 truncate">{activeRoom.customerEmail || activeRoom.roomId}</p>
                 </div>
-                <p className="text-xs text-slate-500">{activeRoom.customerEmail || activeRoom.roomId}</p>
+                <span className="hidden sm:inline-flex text-[10px] font-medium text-slate-400 bg-slate-100 dark:bg-slate-800 px-2.5 py-1 rounded-full">
+                  Foto max 10MB · Video max 1 mnt
+                </span>
               </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/50 dark:bg-slate-950/50">
+
+              <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/70 dark:bg-slate-950/50">
                 {messages.map((m, idx) => {
                   const isSeller = m.senderRole === 'CS' || m.senderRole === 'ADMIN' || m.senderRole === 'SELLER';
                   return (
                     <div key={m.id ?? idx} className={`flex ${isSeller ? 'justify-end' : 'justify-start'}`}>
                       <div
-                        className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ${
+                        className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-xs ${
                           isSeller
-                            ? 'bg-pink-600 text-white rounded-br-sm'
-                            : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-bl-sm'
+                            ? 'bg-linear-to-br from-pink-600 to-rose-500 text-white rounded-br-sm'
+                            : 'bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-slate-900 dark:text-white rounded-bl-sm'
                         }`}
                       >
-                        {m.content}
+                        {m.content && <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>}
+                        {m.attachmentUrl && (
+                          <div className="mt-2">
+                            {isImageUrl(m.attachmentUrl) ? (
+                              <a href={m.attachmentUrl} target="_blank" rel="noreferrer">
+                                <img src={m.attachmentUrl} alt="attachment" className="max-w-xs max-h-72 rounded-xl object-cover" />
+                              </a>
+                            ) : isVideoUrl(m.attachmentUrl) ? (
+                              <video src={m.attachmentUrl} controls className="max-w-xs max-h-72 rounded-xl bg-black" />
+                            ) : (
+                              <a href={m.attachmentUrl} target="_blank" rel="noreferrer" className="text-xs underline">
+                                📎 Lihat Lampiran
+                              </a>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
                   );
                 })}
                 <div ref={bottomRef} />
               </div>
-              <form onSubmit={handleSend} className="border-t border-slate-200 dark:border-slate-800 p-3 flex gap-2">
-                <Input
-                  placeholder="Tulis balasan untuk pelanggan..."
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                />
-                <Button type="submit" className="bg-pink-600 hover:bg-pink-500 text-white shrink-0">
-                  <Send className="h-4 w-4 mr-1.5" /> Kirim
-                </Button>
+
+              <form onSubmit={handleSend} className="shrink-0 border-t border-slate-200 dark:border-slate-800 p-3.5 bg-white dark:bg-slate-900 space-y-2">
+                {attachmentError && (
+                  <div className="flex items-center gap-2 text-xs text-red-600 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 px-3 py-1.5 rounded-xl">
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                    <span>{attachmentError}</span>
+                  </div>
+                )}
+                {attachment && (
+                  <div className="flex items-center justify-between gap-2 text-xs text-emerald-700 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-1.5 rounded-xl">
+                    <span className="truncate font-medium">
+                      📎 {attachment.name} ({(attachment.size / 1024 / 1024).toFixed(2)} MB)
+                    </span>
+                    <button type="button" onClick={() => setAttachment(null)} className="hover:text-red-500">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <input
+                    type="file"
+                    id="seller-chat-file"
+                    accept="image/*,video/*"
+                    className="hidden"
+                    onChange={handleFileSelect}
+                  />
+                  <label
+                    htmlFor="seller-chat-file"
+                    title="Lampirkan foto (max 10 MB) atau video (max 1 menit)"
+                    className="cursor-pointer h-10 w-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-pink-50 hover:text-pink-600 hover:border-pink-200 flex items-center justify-center text-slate-500 transition shrink-0"
+                  >
+                    <Paperclip className="h-4 w-4" />
+                  </label>
+                  <Input
+                    placeholder="Tulis balasan untuk pelanggan..."
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    className="h-10 rounded-xl"
+                  />
+                  <Button type="submit" disabled={uploading} className="h-10 rounded-xl bg-pink-600 hover:bg-pink-500 text-white shrink-0 px-4">
+                    {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4 mr-1.5" />}
+                    {uploading ? '' : 'Kirim'}
+                  </Button>
+                </div>
               </form>
             </>
           )}
