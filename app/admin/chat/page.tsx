@@ -85,7 +85,7 @@ export default function SellerChatPage() {
   const [loadingRooms, setLoadingRooms] = useState(true);
   const [customerOnline, setCustomerOnline] = useState(false);
   const stompRef = useRef<Client | null>(null);
-  const bottomRef = useRef<HTMLDivElement | null>(null);
+  const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const lastEchoRef = useRef<number>(0);
 
   useEffect(() => {
@@ -192,7 +192,10 @@ export default function SellerChatPage() {
   }, [activeRoom?.roomId, merchant?.name]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const el = messagesContainerRef.current;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
+    }
   }, [messages.length]);
 
   const filteredRooms = useMemo(() => {
@@ -263,7 +266,7 @@ export default function SellerChatPage() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-96px)] w-full min-h-[540px] gap-3">
+    <div className="flex flex-col h-[calc(100dvh-132px)] max-h-[calc(100dvh-132px)] w-full overflow-hidden gap-3">
       <div className="shrink-0 flex items-center justify-between px-1">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-2xl bg-pink-500/10 flex items-center justify-center text-pink-600">
@@ -377,7 +380,7 @@ export default function SellerChatPage() {
                 </span>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/70 dark:bg-slate-950/50">
+              <div ref={messagesContainerRef} className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/70 dark:bg-slate-950/50">
                 {messages.map((m, idx) => {
                   const isSeller = m.senderRole === 'CS' || m.senderRole === 'ADMIN' || m.senderRole === 'SELLER';
                   const productCard = parseProductCard(m.content);
@@ -446,7 +449,6 @@ export default function SellerChatPage() {
                     </div>
                   );
                 })}
-                <div ref={bottomRef} />
               </div>
 
               <form onSubmit={handleSend} className="shrink-0 border-t border-slate-200 dark:border-slate-800 p-3.5 bg-white dark:bg-slate-900 space-y-2">
