@@ -231,7 +231,7 @@ export default function SocialCommentsPage() {
               </p>
             </div>
           </div>
-          <Link href="/admin/settings?tab=social">
+          <Link href="/admin/social/connect">
             <Button size="sm" className="bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shrink-0 gap-1.5 shadow-sm">
               Hubungkan Akun Sosial
               <ArrowRight className="w-3.5 h-3.5" />

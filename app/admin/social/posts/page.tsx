@@ -850,7 +850,7 @@ export default function SocialPostsPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
-          <Link href="/admin/settings?tab=social">
+          <Link href="/admin/social/connect">
             <Button variant="outline" className="rounded-xl border-slate-200 dark:border-white/10 text-xs font-bold gap-2">
               <Share2 className="w-3.5 h-3.5 text-pink-500" />
               Kelola Akun Sosial ({accounts.filter(a => a.isActive && a.hasToken).length} Terhubung)
@@ -1294,7 +1294,7 @@ export default function SocialPostsPage() {
                               </span>
                             ) : (
                               <Link
-                                href="/admin/settings?tab=social"
+                                href="/admin/social/connect"
                                 className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700 hover:bg-rose-200 transition-colors"
                               >
                                 <ShieldAlert className="w-3 h-3" /> Hubungkan TikTok di Settings
