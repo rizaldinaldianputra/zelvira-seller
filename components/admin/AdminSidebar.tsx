@@ -41,6 +41,7 @@ import {
   Share2,
   Calculator,
   Receipt,
+  Link2,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -79,6 +80,7 @@ export const NAV_GROUPS = [
     items: [
       { name: "Voucher Toko", href: "/admin/vouchers", icon: Tag, menuKey: "vouchers" },
       { name: "Social Media", href: "/admin/social", icon: Share2, menuKey: "social" },
+      { name: "Connect Social Media", href: "/admin/social/connect", icon: Link2, menuKey: "social_connect" },
     ],
   },
   {
@@ -157,6 +159,7 @@ export default function AdminSidebar({
     "suppliers",
     "vouchers",
     "social",
+    "social_connect",
     "chat",
     "reviews",
     "support",
