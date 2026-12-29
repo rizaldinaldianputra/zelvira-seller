@@ -254,8 +254,16 @@ export default function RegisterMerchantPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.email.trim() || !form.password || form.password.length < 6) {
-      setError("Email dan password (minimal 6 karakter) wajib diisi untuk akun login Seller.");
+    if (!form.email.trim()) {
+      setError("Email wajib diisi untuk akun login Seller.");
+      return;
+    }
+    const pwd = form.password || "";
+    const hasUpper = /[A-Z]/.test(pwd);
+    const hasLower = /[a-z]/.test(pwd);
+    const onlyDigits = /^\d+$/.test(pwd);
+    if (pwd.length < 8 || !hasUpper || !hasLower || onlyDigits) {
+      setError("Password minimal 8 karakter dan wajib mengandung huruf besar serta huruf kecil (tidak boleh angka saja).");
       return;
     }
     if (form.password !== form.confirmPassword) {
