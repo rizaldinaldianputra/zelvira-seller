@@ -253,7 +253,7 @@ export default function SellerLandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 mt-auto">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-3 gap-8">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="space-y-3">
             <img
               src="/logo.png"
@@ -291,13 +291,34 @@ export default function SellerLandingPage() {
               </Link>
             </div>
           </div>
+          <div className="space-y-2 text-xs">
+            <p className="font-semibold text-slate-900 dark:text-white uppercase tracking-wider">
+              Legal
+            </p>
+            <div className="flex flex-col gap-1.5 text-slate-500">
+              <Link href="/terms" className="hover:text-pink-600 transition">
+                Ketentuan Layanan (Terms of Service)
+              </Link>
+              <Link href="/privacy-policy" className="hover:text-pink-600 transition">
+                Kebijakan Privasi (Privacy Policy)
+              </Link>
+            </div>
+          </div>
         </div>
         <div className="border-t border-slate-200/80 dark:border-slate-800/80 py-4">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
             <p>© {new Date().getFullYear()} Zelvira Seller Center. All rights reserved.</p>
-            <p className="font-medium text-slate-600 dark:text-slate-400">
-              Dikelola oleh PT Zelvira Global Indonesia
-            </p>
+            <div className="flex items-center gap-4">
+              <Link href="/terms" className="hover:text-pink-600 transition">
+                Terms of Service
+              </Link>
+              <Link href="/privacy-policy" className="hover:text-pink-600 transition">
+                Privacy Policy
+              </Link>
+              <span className="font-medium text-slate-600 dark:text-slate-400">
+                Dikelola oleh PT Zelvira Global Indonesia
+              </span>
+            </div>
           </div>
         </div>
       </footer>
